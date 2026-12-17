@@ -82,6 +82,44 @@ header h1 span{color:#ffd56b}
 <section class="strip"><div class="wrap"><div class="people" id="people"></div></div></section>
 
 <style>
+.cmds{padding:22px 0 4px}
+.cmds h2{font-size:32px}
+.cmds>div>p{margin:2px 0 14px;color:var(--mute)}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.cmd{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.cmd h3{font-size:20px}
+.cmd p{margin:0;font-size:14px;color:var(--mute)}
+.cmd input{width:100%;font-size:16px;padding:9px 11px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.cmd .row{display:flex;flex-wrap:wrap;gap:6px}
+.copied{font-size:13px;color:var(--green);min-height:18px}
+</style>
+<section class="cmds"><div class="wrap">
+  <h2>피클에게 보낼 명령</h2>
+  <p>버튼을 누르면 문장이 복사돼요 · 피클 채팅에 붙여넣고 보내면 끝</p>
+  <div class="cgrid">
+    <div class="cmd" style="--c:#2c9c63">
+      <h3>생활한끗 글 시작</h3>
+      <p>피클이 상품을 고르고 자료·사진을 모아요 · 힌트를 비우면 상품 후보 3개를 먼저 보여줘요</p>
+      <input id="hint" type="text" placeholder="분야나 상품 힌트 (예 주방 수납) · 비워도 돼요">
+      <div class="row"><button class="btn" type="button" id="c-life">명령 복사</button></div>
+      <div class="copied" id="c-life-m"></div>
+    </div>
+    <div class="cmd" style="--c:#3a6fd0">
+      <h3>하루한팁 지금 한 편 더</h3>
+      <p>11시·17시 자동 조사 말고 지금 바로 한 편 만들고 싶을 때</p>
+      <div class="row"><button class="btn" type="button" data-copy="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">명령 복사</button></div>
+      <div class="copied"></div>
+    </div>
+    <div class="cmd" style="--c:#d97757">
+      <h3>발행하기</h3>
+      <p>검수대기 원고를 확인했으면 번호 버튼을 눌러 발행 명령을 복사해요</p>
+      <div class="row" id="pubs"></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
 .board{padding:22px 0 8px}
 .board h2{font-size:32px}
 .board p{margin:2px 0 14px;color:var(--mute)}
@@ -119,6 +157,19 @@ header h1 span{color:#ffd56b}
 .thumb{display:inline-block;background:var(--green);color:#fff;border-radius:10px;padding:6px 12px;font:18px/1.3 "Jua"}
 .thumb small{display:block;font:13px "Noto Sans KR";opacity:.9}
 .verdict{display:inline-block;border-radius:8px;padding:1px 9px;color:#fff;font:15px "Jua";margin-right:6px}
+.guide{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:15px;margin:0 0 12px}
+.guide b{color:var(--green)}
+.draft{display:grid;gap:14px;margin:10px 0 4px;max-width:680px}
+.sec{border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.sec .ph{aspect-ratio:4/3;max-height:340px;width:100%;object-fit:contain;background:#00000014;display:block}
+.sec .noph{width:100%;aspect-ratio:4/3;max-height:240px;display:grid;place-items:center;background:var(--soft);color:var(--mute);font-size:14px;text-align:center;padding:10px}
+.sec .cap{font-size:13px;color:var(--mute);text-align:center;padding:4px 0 0}
+.sec .tx{padding:8px 14px 12px}
+.sec .tx h4{margin:4px 0 6px;font:22px/1.3 "Jua"}
+.sec .tx p{margin:0 0 8px;font-size:15px}
+.fix{display:grid;gap:8px;margin-top:12px;background:var(--soft);border-radius:12px;padding:12px}
+.fix textarea{width:100%;min-height:70px;font:16px/1.5 "Noto Sans KR";padding:9px 11px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.fix p{margin:0;font-size:14px;color:var(--mute)}
 pre.raw{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font:14px/1.6 "Noto Sans KR",sans-serif;max-height:420px;overflow:auto;margin:10px 0 0}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -142,7 +193,7 @@ footer{padding:4px 0 36px;font-size:13px;color:var(--mute)}
     <summary>설정 · 깃허브 연결</summary>
     <ol>
       <li>깃허브 → Settings → Developer settings → Fine-grained tokens → Generate new token</li>
-      <li>저장소는 blog-office 하나만 · 권한은 Issues · Contents · Actions 모두 Read-only</li>
+      <li>저장소는 blog-office 하나만 · 권한은 Issues · Contents · Actions 모두 Read-only (사진 미리보기에 Contents 필요)</li>
       <li>만든 토큰을 아래에 붙여넣기 · 이 기기 브라우저에만 저장되고 다른 곳으로 보내지 않아요</li>
     </ol>
     <label for="tok">읽기 전용 토큰</label>
@@ -187,14 +238,27 @@ const DEMO={issues:[
  {number:10,title:'[생활한끗] 겨울 베란다 창문 냉기·결로, 난방비 아끼려면 창문 단열부터',labels:[],state:'closed',created_at:iso(200),updated_at:iso(100),closed_at:iso(100)},
  {number:6,title:'[하루한팁] 연금저축·IRP 세액공제 12월 31일 마감',labels:[],state:'closed',created_at:iso(1500),updated_at:iso(1400),closed_at:iso(1400)}],
  run:{step:'클로드 작성'},
+ files:{11:{'title.txt':'연말정산 미리보기 13월의 월급 미리 계산하는 법','tags.txt':'연말정산,연말정산미리보기,13월의월급,홈택스,하루한팁365','thumb.txt':'큰글자: 13월의 월급 미리 계산\n작은글자: 홈택스 미리보기 3분이면 끝','body1.txt':'연말정산 미리보기란\n홈택스에서 1~9월 카드 사용액으로 올해 환급액을 미리 계산해 볼 수 있어요.\n\n남은 석 달 동안 무엇을 더 쓰면 좋을지 감이 잡힙니다.','body2.txt':'들어가는 순서\n홈택스 접속 후 장려금·연말정산 메뉴에서 연말정산 미리보기를 누르면 돼요.','src2.txt':'출처: 국세청'}},
  draft:{11:"## 클로드 원고 (ballog365 / 사진 4장)\n\n**제목** 연말정산 미리보기 13월의 월급 미리 계산하는 법\n\n**태그** 연말정산,연말정산미리보기,13월의월급,홈택스,하루한팁365\n\n---\n\n**🖼 대표 썸네일 (img1 · 제미나이)**\n\n```\n큰글자: 13월의 월급 미리 계산\n작은글자: 홈택스 미리보기 3분이면 끝\n```\n\n---\n\n**코덱스 검수** (지적 반영해서 클로드가 수정함)\n\n판정: 수정필요\n\n- body2.txt: 공제 한도 문장을 자료 기준으로 수정\n\n한줄평: 절차가 명확하고 읽기 쉬움"}};
 
 let S={issues:[],run:null,live:false,err:''};
+const hidden=()=>{try{return JSON.parse(get('office.hidden')||'[]')}catch(e){return []}};
+const setHidden=a=>put('office.hidden',JSON.stringify(a));
+let showHidden=false;
 const tok=()=>get('office.gh');const repo=()=>get('office.repo')||'ksb199704-bit/blog-office';
 async function gh(path){
   const r=await fetch('https://api.github.com/repos/'+repo()+path,{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'}});
   if(!r.ok)throw new Error(r.status===401?'토큰이 맞지 않아요':r.status===404?'저장소를 찾을 수 없어요':'깃허브 응답 '+r.status);
   return r.json();
+}
+const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+async function ghRaw(path,blob){
+  const r=await fetch('https://api.github.com/repos/'+repo()+'/contents/'+enc(path),{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github.raw'}});
+  if(!r.ok)throw new Error(r.status);return blob?URL.createObjectURL(await r.blob()):r.text();
+}
+async function ghList(path){
+  const r=await fetch('https://api.github.com/repos/'+repo()+'/contents/'+enc(path),{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw new Error(r.status);return r.json();
 }
 async function load(){
   if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
@@ -238,7 +302,7 @@ function residents(){
 const COLS=[
  {k:'work',t:'조사 · 작성',c:'#d97757',f:i=>i.state==='open'&&!i.labels.includes('검수대기')&&!i.labels.includes('작성실패'),who:i=>i.labels.length?'cl':'pk'},
  {k:'wait',t:'검수대기',c:'#3a6fd0',f:i=>i.state==='open'&&i.labels.includes('검수대기'),who:()=>'cx'},
- {k:'done',t:'발행 완료',c:'#2c9c63',f:i=>i.state==='closed',who:i=>blogOf(i.title)==='생활한끗'?'f2':'f1'},
+ {k:'done',t:'발행 완료',c:'#2c9c63',f:i=>i.state==='closed'&&(showHidden||!hidden().includes(i.number))&&Date.now()-new Date(i.closed_at||i.updated_at)<7*864e5,who:i=>blogOf(i.title)==='생활한끗'?'f2':'f1'},
  {k:'fail',t:'다시 볼 것',c:'#e2543e',f:i=>i.state==='open'&&i.labels.includes('작성실패'),who:()=>'cl'}];
 const stageOf=i=>i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):i.labels.includes('작성중')?'클로드가 쓰는 중':i.labels.includes('작성요청')?'작성 대기':i.labels.includes('검수대기')?'확인하고 발행하면 돼요':i.labels.includes('작성실패')?'작성 실패 · 확인 필요':i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):'피클 조사 중';
 
@@ -258,7 +322,9 @@ function render(){
   sc.innerHTML=h;
   $('people').innerHTML=RES.map(r=>{const s=R[r.id];return `<div class="p" style="--c:${r.c}"><img src="art/${r.id}/portrait.webp" alt=""><div><b>${esc(r.name)} <small style="font:13px 'Noto Sans KR';color:var(--mute)">${esc(r.role)}</small></b><span>${esc(s.bub)}</span><span>${esc(s.sub)}</span></div></div>`}).join('');
   $('cols').innerHTML=COLS.map(c=>{const list=S.issues.filter(c.f).slice(0,c.k==='done'?6:20);
-    return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}</div>`}).join('');
+    return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}${c.k==='done'&&hidden().length?`<button class="btn alt" type="button" id="togh" style="width:100%">${showHidden?'확인한 원고 다시 숨기기':'확인해서 숨긴 원고 '+hidden().length+'개 보기'}</button>`:''}</div>`}).join('');
+  const pend=S.issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기'));
+  $('pubs').innerHTML=pend.length?pend.map(i=>{const c=blogOf(i.title)+' 발행 '+i.number;return `<button class="btn alt" type="button" data-copy="${esc(c)}">${esc(c)}</button>`}).join(''):'<span class="copied" style="color:var(--mute)">지금은 발행할 원고가 없어요</span>';
   $('demo').classList.toggle('on',!S.live);
   $('dot').classList.toggle('live',S.live);
   const busy=Object.values(R).filter(x=>x.busy).length;
@@ -267,31 +333,47 @@ function render(){
 
 async function detail(n){
   const i=S.issues.find(x=>x.number==n);if(!i)return;
-  const col=COLS.find(c=>c.f(i))||COLS[0],who=col.who(i);
+  const col=COLS.find(c=>c.f(i))||COLS[0],who=col.who(i),blog=blogOf(i.title),folder='drafts/'+(blog==='생활한끗'?'sportrend':'ballog365')+'/'+n;
+  const open=i.state==='open',wait=open&&i.labels.includes('검수대기'),cmd=blog+' 발행 '+n,url='https://github.com/'+repo()+'/issues/'+n;
+  const guide=wait?'<b>① 아래 원고와 사진 확인</b> → <b>② 괜찮으면</b> 발행 명령 복사 → 피클 채팅에 붙여넣기 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
+    :!open?'발행이 끝난 원고예요 · 블로그에서 확인했으면 <b>확인 완료</b>를 눌러 보드에서 숨겨요'
+    :i.labels.includes('작성실패')?'클로드가 원고를 못 썼어요 · 깃허브 원본의 마지막 댓글에서 이유를 볼 수 있어요':'아직 작업 중이에요 · 원고가 나오면 검수대기 칸으로 옮겨져요';
   $('detail').classList.add('on');
-  $('dbox').innerHTML=`<img src="art/${who}/portrait.webp" alt=""><div><h3>#${i.number} ${esc(i.title)}</h3><p class="meta">${blogOf(i.title)} · ${esc(stageOf(i))}</p><div id="dbody">원고 불러오는 중…</div></div>`;
+  $('dbox').innerHTML=`<img src="art/${who}/portrait.webp" alt=""><div><h3>#${i.number} ${esc(i.title)}</h3><p class="meta">${blog} · ${esc(stageOf(i))}</p><div class="guide">${guide}</div><div id="dbody">원고 불러오는 중…</div></div>`;
   $('detail').scrollIntoView({behavior:'smooth',block:'start'});
-  let md='';
+  let md='',files={},imgs={};
   try{
-    if(S.live){const cs=await gh('/issues/'+n+'/comments?per_page=50');const d=[...cs].reverse().find(c=>/^## 클로드 원고/.test(c.body||''));md=d?d.body:''}
-    else md=DEMO.draft[n]||'';
-  }catch(e){md=''}
+    if(S.live){
+      const cs=await gh('/issues/'+n+'/comments?per_page=50');const d=[...cs].reverse().find(c=>/^## 클로드 원고/.test(c.body||''));md=d?d.body:'';
+      try{const ls=await ghList(folder);await Promise.all(ls.filter(f=>/\.txt$/.test(f.name)).map(async f=>{files[f.name]=await ghRaw(folder+'/'+f.name)}));ls.filter(f=>/^img\d+\.jpg$/.test(f.name)).forEach(f=>imgs[f.name]=1)}catch(e){}
+    }else{md=DEMO.draft[n]||'';files=DEMO.files[n]||{}}
+  }catch(e){}
   const pick=re=>(md.match(re)||[])[1]||'';
-  const title=pick(/\*\*제목\*\*\s*(.+)/),tags=pick(/\*\*태그\*\*\s*(.+)/),big=pick(/큰글자:\s*(.+)/),small=pick(/작은글자:\s*(.+)/),ver=pick(/판정:\s*(\S+)/),one=pick(/한줄평:\s*(.+)/);
-  const fixed=/클로드가 수정함/.test(md),rev=md.split('**코덱스 검수**')[1]||'',nfix=(rev.match(/^- /gm)||[]).length;
-  const vshow=fixed&&ver==='수정필요'?'수정완료':(ver||'검수 없음');
-  const vtxt=fixed&&ver==='수정필요'?'코덱스 지적 '+nfix+'건 반영 끝':one;
-  const cmd=blogOf(i.title)+' 발행 '+n,vcol=vshow==='통과'||vshow==='수정완료'?'#2c9c63':ver?'#d97757':'#888';
-  const url='https://github.com/'+repo()+'/issues/'+n;
-  $('dbody').innerHTML=(md?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(vshow)}</span>${esc(vtxt)}</dd></dl>`:'<p class="meta">아직 원고가 없어요</p>')+
-   `<div class="btns">${i.state==='open'&&i.labels.includes('검수대기')?`<button class="btn" type="button" data-copy="${esc(cmd)}">피클 명령 복사 · ${esc(cmd)}</button>`:''}<button class="btn alt" type="button" data-copy="/수정 ">수정 댓글 복사</button>${S.live?`<a class="btn alt" href="${esc(url)}">깃허브에서 열기</a>`:''}<button class="btn alt" type="button" id="close">닫기</button></div>`+
-   (md?`<details><summary>원고 전체 보기</summary><pre class="raw">${esc(md)}</pre></details>`:'');
+  const title=(files['title.txt']||'').trim()||pick(/\*\*제목\*\*\s*(.+)/),tags=(files['tags.txt']||'').trim()||pick(/\*\*태그\*\*\s*(.+)/);
+  const th=files['thumb.txt']||md,big=(th.match(/큰글자:\s*(.+)/)||[])[1]||'',small=(th.match(/작은글자:\s*(.+)/)||[])[1]||'';
+  const ver=pick(/판정:\s*(\S+)/),one=pick(/한줄평:\s*(.+)/),fixed=/클로드가 수정함/.test(md),rev=md.split('**코덱스 검수**')[1]||'',nfix=(rev.match(/^- /gm)||[]).length;
+  const vshow=fixed&&ver==='수정필요'?'수정완료':(ver||'검수 없음'),vtxt=fixed&&ver==='수정필요'?'코덱스 지적 '+nfix+'건 반영 끝':one;
+  const vcol=vshow==='통과'||vshow==='수정완료'?'#2c9c63':ver?'#d97757':'#888';
+  const bodies=Object.keys(files).filter(f=>/^body\d+\.txt$/.test(f)).map(f=>+f.match(/\d+/)[0]).sort((a,c)=>a-c);
+  const secs=bodies.map(k=>{const t=(files['body'+k+'.txt']||'').trim().split('\n'),sub=t.shift()||'',paras=t.join('\n').split(/\n\s*\n/).filter(x=>x.trim());
+    const src=(files['src'+k+'.txt']||'').trim(),has=imgs['img'+k+'.jpg'];
+    return `<div class="sec">${has?`<img class="ph" data-img="${esc(folder+'/img'+k+'.jpg')}" alt="사진 ${k}">`:`<div class="noph">${k===1?'대표 썸네일은 발행할 때 제미나이가 만들어요':'사진 '+k+' 없음'}</div>`}${src?`<div class="cap">${esc(src)}</div>`:''}<div class="tx"><h4>${esc(sub)}</h4>${paras.map(x=>`<p>${esc(x.trim())}</p>`).join('')}</div></div>`}).join('');
+  const links=[files['link1.txt'],files['link2.txt']].filter(Boolean).map(x=>x.trim());
+  $('dbody').innerHTML=(md||bodies.length?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(vshow)}</span>${esc(vtxt)}</dd>${links.length?`<dt>이전 글</dt><dd>${links.map(esc).join('<br>')}</dd>`:''}</dl>`:'<p class="meta">아직 원고가 없어요</p>')+
+   `<div class="btns">${wait?`<button class="btn" type="button" data-copy="${esc(cmd)}">발행 명령 복사 · ${esc(cmd)}</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">${hidden().includes(+n)?'다시 보드에 보이기':'확인 완료 · 보드에서 숨기기'}</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div>`+
+   (secs?`<h3 style="font-size:22px;margin:18px 0 0">블로그에 올라갈 모습</h3><div class="draft">${secs}</div>`:'')+
+   (open&&md?`<div class="fix"><h3 style="font-size:20px">수정 요청</h3><p>고칠 내용을 적고 복사 → <b>깃허브 원본 보기</b> 맨 아래 댓글칸에 붙여넣고 Comment → 2~3분 뒤 클로드가 다시 써요</p><textarea id="fixtxt" placeholder="예 2번 사진 문단을 더 짧게 · 제목에 날짜 넣어줘"></textarea><div class="btns"><button class="btn" type="button" id="fixcopy">수정 요청 문장 복사</button><a class="btn alt" href="${esc(url)}#new_comment_field">깃허브 댓글칸 열기</a></div></div>`:'');
+  if(S.live)document.querySelectorAll('#dbody img[data-img]').forEach(async im=>{try{im.src=await ghRaw(im.dataset.img,1)}catch(e){im.replaceWith(Object.assign(document.createElement('div'),{className:'noph',textContent:'사진을 불러오지 못했어요 (토큰에 Contents 읽기 권한 필요)'}))}});
 }
 
 document.addEventListener('click',async e=>{
   const it=e.target.closest('.it');if(it){detail(it.dataset.n);return}
-  const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='복사됨 ✓'}catch(x){cp.textContent=cp.dataset.copy}return}
+  const cp=e.target.closest('[data-copy]');if(cp){const t=cp.dataset.copy;try{await navigator.clipboard.writeText(t);const o=cp.textContent;cp.textContent='복사됨 ✓';setTimeout(()=>cp.textContent=o,2500)}catch(x){cp.textContent=t}return}
   if(e.target.id==='close')$('detail').classList.remove('on');
+  if(e.target.id==='togh'){showHidden=!showHidden;render();return}
+  const hd=e.target.closest('[data-hide]');if(hd){const k=+hd.dataset.hide,h=hidden();setHidden(h.includes(k)?h.filter(x=>x!==k):[...h,k]);$('detail').classList.remove('on');render();return}
+  if(e.target.id==='fixcopy'){const t=$('fixtxt').value.trim();if(!t){$('fixtxt').focus();return}try{await navigator.clipboard.writeText('/수정 '+t);e.target.textContent='복사됨 ✓ 이제 댓글칸에 붙여넣기'}catch(x){e.target.textContent='/수정 '+t}return}
+  if(e.target.id==='c-life'){const h=$('hint').value.trim(),t='생활한끗 조사'+(h?' '+h:'');try{await navigator.clipboard.writeText(t);$('c-life-m').textContent='복사됨 ✓ '+t}catch(x){$('c-life-m').textContent=t}return}
 });
 $('save').addEventListener('click',()=>{const t=$('tok').value.trim();if(t)put('office.gh',t);put('office.repo',$('repo').value.trim()||null);$('tok').value='';$('setbox').open=false;load()});
 $('forget').addEventListener('click',()=>{put('office.gh',null);load()});
