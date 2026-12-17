@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블로그 사무실</title>
+<meta name="claude:search" content="An illustrated village map where six anime-style helper characters each stand in their own plot with a live speech bubble showing what they are doing, like a cozy life-sim game. Below the map is a board of blog drafts moving from writing to review to published, and tapping a draft shows its title, thumbnail text and review verdict with a button to copy the publish command. Works like a kanban board or an agent village dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f0e1,#171a16);--ink:light-dark(#2d2a26,#efeadf);--mute:light-dark(#77705f,#a7a08f);
+--card:light-dark(#fffdf7,#22261f);--line:light-dark(#e4d9bf,#353a30);--soft:light-dark(#efe5cd,#1e221b);
+--green:#2f6b45;--tomato:#e2543e;--sky:#3a7bd5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Jua","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#fdf6e3}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding-top:14px;padding-bottom:14px}
+header h1{font-size:clamp(30px,5vw,44px)}
+header h1 span{color:#ffd56b}
+#status{font-size:14px;display:flex;align-items:center;gap:8px}
+#dot{width:10px;height:10px;border-radius:50%;background:#ffd56b;box-shadow:0 0 0 3px rgba(255,213,107,.25)}
+#dot.live{background:#7be08f;box-shadow:0 0 0 3px rgba(123,224,143,.3)}
+#demo{display:none;background:#ffd56b;color:#2d2a26;font-size:14px}
+#demo.on{display:block}#demo .wrap{padding-top:7px;padding-bottom:7px}
+</style>
+<header><div class="wrap">
+  <h1>갸비스 <span>블로그 마을</span></h1>
+  <div id="status"><i id="dot"></i><span id="stxt">불러오는 중…</span></div>
+</div></header>
+<div id="demo"><div class="wrap">지금은 예시 장면이에요 · 맨 아래 설정에 깃허브 읽기 토큰을 넣으면 실제 사무실이 움직여요</div></div>
+
+<style>
+.stage{background:#5f8f3e}
+.scene{position:relative;aspect-ratio:1672/941;min-width:860px;max-width:1240px;margin:0 auto;background:url(art/background.webp) center/cover;overflow:hidden}
+.night{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(30,40,90,.15),rgba(12,16,48,.62));pointer-events:none;opacity:0;transition:opacity 1s;z-index:4}
+.scene.isnight .night{opacity:1}
+.res{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:2}
+.res img.who{display:block;height:100%;width:auto;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
+.res.busy img.who{animation:bob .55s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-5px)}}
+.plate{position:absolute;top:100%;margin-top:-6px;background:#fffaf0;border:2px solid var(--c);color:#2d2a26;font:15px "Jua";padding:1px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.bub{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#fffdf7;color:#2d2a26;border:3px solid var(--c);border-radius:14px;padding:5px 11px;font:15px/1.3 "Jua";white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.18);z-index:5}
+.bub::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--c)}
+.res.busy .bub{background:var(--c);color:#fff}
+.spark{position:absolute;width:60%;top:-4%;right:-40%;animation:tw 1.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.4;transform:scale(.85)}to{opacity:1;transform:scale(1.05)}}
+.board-sign{position:absolute;left:38%;top:49%;transform:translate(-50%,-100%);z-index:1;width:11%}
+.board-sign img{width:100%;display:block}
+.board-sign b{position:absolute;left:22%;right:8%;top:17%;text-align:center;font:clamp(11px,1vw,14px)/1.25 "Jua";color:#fff7e6;text-shadow:0 1px 0 #6b3f17}
+.fly{position:absolute;width:3.4%;z-index:3;animation:fly 3s ease-in-out infinite}
+@keyframes fly{0%{transform:translate(0,0) rotate(-8deg);opacity:0}15%,85%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(8deg);opacity:0}}
+.hint{color:#e8f2dc;font-size:13px;text-align:center;padding:6px 0 8px}
+@media(min-width:900px){.hint{display:none}}
+</style>
+<section class="stage">
+  <div class="scroll"><div class="scene" id="scene"><div class="night"></div></div></div>
+  <div class="hint">옆으로 밀면 마을 전체가 보여요</div>
+</section>
+
+<style>
+.strip{padding:18px 0 4px}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.people{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.p{display:flex;gap:9px;align-items:center;background:var(--card);border:2px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:7px 9px}
+.p img{width:46px;height:46px;border-radius:50%;background:var(--soft);object-fit:cover;flex:none}
+.p b{display:block;font:16px "Jua"}
+.p span{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+</style>
+<section class="strip"><div class="wrap"><div class="people" id="people"></div></div></section>
+
+<style>
+.board{padding:22px 0 8px}
+.board h2{font-size:32px}
+.board p{margin:2px 0 14px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--soft);border-radius:14px;padding:10px}
+.col h3{font-size:21px;display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px}
+.col h3 b{font:700 14px "Noto Sans KR";background:var(--c);color:#fff;border-radius:999px;padding:1px 10px}
+.it{display:flex;gap:9px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;min-height:44px;align-items:flex-start}
+.it:hover{border-color:var(--c)}
+.it:focus-visible{outline:3px solid var(--sky)}
+.it img{width:34px;height:34px;border-radius:50%;flex:none;background:var(--soft)}
+.it em{font-style:normal;display:block;font-size:15px;line-height:1.35}
+.it small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.bl{display:inline-block;font:12px "Jua";color:#fff;border-radius:6px;padding:0 6px;margin-right:4px;vertical-align:1px}
+.empty{font-size:14px;color:var(--mute);padding:6px 4px 10px}
+</style>
+<section class="board"><div class="wrap">
+  <h2>원고 보드</h2>
+  <p>원고를 누르면 제목 · 썸네일 · 코덱스 판정과 피클에게 보낼 발행 명령이 나와요</p>
+  <div class="cols" id="cols"></div>
+</div></section>
+
+<style>
+#detail{display:none;padding:10px 0 20px}
+#detail.on{display:block}
+.dbox{background:var(--card);border:3px solid var(--green);border-radius:16px;padding:18px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px}
+@media(max-width:560px){.dbox{grid-template-columns:minmax(0,1fr)}.dbox>img{display:none}}
+.dbox>img{width:120px;align-self:start}
+.dbox h3{font-size:26px;margin-bottom:4px}
+.meta{font-size:14px;color:var(--mute);margin:0 0 12px}
+.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;font-size:15px;margin:0 0 12px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.thumb{display:inline-block;background:var(--green);color:#fff;border-radius:10px;padding:6px 12px;font:18px/1.3 "Jua"}
+.thumb small{display:block;font:13px "Noto Sans KR";opacity:.9}
+.verdict{display:inline-block;border-radius:8px;padding:1px 9px;color:#fff;font:15px "Jua";margin-right:6px}
+pre.raw{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;font:14px/1.6 "Noto Sans KR",sans-serif;max-height:420px;overflow:auto;margin:10px 0 0}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:var(--green);color:#fff;font:17px "Jua";text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--sky)}
+</style>
+<section id="detail"><div class="wrap"><div class="dbox" id="dbox"></div></div></section>
+
+<style>
+.set{padding:22px 0 18px}
+.set details{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 16px}
+.set summary{font:18px "Jua";color:var(--ink)}
+.set label{display:block;font-size:14px;margin:12px 0 4px}
+.set input{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.set ol{font-size:14px;padding-left:20px;color:var(--mute);margin:10px 0 0}
+footer{padding:4px 0 36px;font-size:13px;color:var(--mute)}
+</style>
+<section class="set"><div class="wrap">
+  <details id="setbox">
+    <summary>설정 · 깃허브 연결</summary>
+    <ol>
+      <li>깃허브 → Settings → Developer settings → Fine-grained tokens → Generate new token</li>
+      <li>저장소는 blog-office 하나만 · 권한은 Issues · Contents · Actions 모두 Read-only</li>
+      <li>만든 토큰을 아래에 붙여넣기 · 이 기기 브라우저에만 저장되고 다른 곳으로 보내지 않아요</li>
+    </ol>
+    <label for="tok">읽기 전용 토큰</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+    <label for="repo">저장소</label>
+    <input id="repo" type="text" value="ksb199704-bit/blog-office">
+    <div class="btns" style="margin-top:12px">
+      <button class="btn" id="save" type="button">저장하고 연결</button>
+      <button class="btn alt" id="forget" type="button">이 기기에서 토큰 지우기</button>
+    </div>
+  </details>
+</div></section>
+<footer><div class="wrap">캐릭터·마을 그림 Agent Village (MIT License · © 2026 강C) · 사무실 상태는 1분마다 새로 불러와요</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+
+const DIM={"pk":{"idle":[123,297],"work":[162,296],"cheer":[166,309],"oops":[130,297],"phone":[110,297],"tea":[123,297],"sleep":[138,184],"raise":[153,311],"wave":[126,297]},"cl":{"idle":[120,304],"work":[122,301],"cheer":[153,316],"oops":[115,304],"phone":[114,304],"tea":[119,304],"sleep":[147,188],"raise":[160,310],"wave":[147,304]},"cx":{"idle":[126,289],"work":[273,293],"cheer":[159,300],"oops":[116,289],"phone":[115,289],"tea":[116,289],"sleep":[134,179],"raise":[158,314],"wave":[125,289]},"gm":{"idle":[150,282],"work":[211,284],"cheer":[164,293],"oops":[145,282],"phone":[134,282],"tea":[147,282],"sleep":[162,174],"raise":[172,301],"wave":[148,282]},"f1":{"idle":[130,300],"work":[162,302],"cheer":[162,311],"oops":[131,300],"phone":[120,300],"tea":[129,300],"sleep":[153,186],"raise":[148,306],"wave":[152,300]},"f2":{"idle":[162,294],"work":[166,294],"cheer":[164,305],"oops":[147,294],"phone":[148,294],"tea":[134,294],"sleep":[176,182],"raise":[174,302],"wave":[160,294]}};
+const RES=[
+ {id:'cl',name:'클로드',role:'원고 작가',c:'#d97757',x:14,y:42},
+ {id:'pk',name:'피클',role:'자료 조사',c:'#4c9a3f',x:70,y:40},
+ {id:'cx',name:'코덱스',role:'네이버 검수',c:'#1f1f26',x:87,y:42},
+ {id:'gm',name:'제미나이',role:'썸네일 화가',c:'#5b73ee',x:35,y:84},
+ {id:'f1',name:'프론트 1',role:'하루한팁 발행',c:'#3a6fd0',x:14,y:84},
+ {id:'f2',name:'프론트 2',role:'생활한끗 발행',c:'#2c9c63',x:86,y:84}];
+const H=26;
+
+const blogOf=t=>/^\[생활한끗\]/.test(t)?'생활한끗':'하루한팁';
+const bcol=b=>b==='생활한끗'?'#2c9c63':'#3a6fd0';
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+const nextRoutine=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<11?'11:00':h<17?'17:00':'내일 11:00'};
+const isNight=()=>{const h=new Date().getHours();return h>=21||h<7};
+
+const now=Date.now(),iso=m=>new Date(now-m*60000).toISOString();
+const DEMO={issues:[
+ {number:12,title:'[하루한팁] 청년도약계좌 12월 납입 마감 전 확인할 점',labels:['작성중'],state:'open',created_at:iso(4),updated_at:iso(1)},
+ {number:11,title:'[하루한팁] 연말정산 미리보기로 13월의 월급 계산하기',labels:['검수대기'],state:'open',created_at:iso(300),updated_at:iso(280)},
+ {number:10,title:'[생활한끗] 겨울 베란다 창문 냉기·결로, 난방비 아끼려면 창문 단열부터',labels:[],state:'closed',created_at:iso(200),updated_at:iso(100),closed_at:iso(100)},
+ {number:6,title:'[하루한팁] 연금저축·IRP 세액공제 12월 31일 마감',labels:[],state:'closed',created_at:iso(1500),updated_at:iso(1400),closed_at:iso(1400)}],
+ run:{step:'클로드 작성'},
+ draft:{11:"## 클로드 원고 (ballog365 / 사진 4장)\n\n**제목** 연말정산 미리보기 13월의 월급 미리 계산하는 법\n\n**태그** 연말정산,연말정산미리보기,13월의월급,홈택스,하루한팁365\n\n---\n\n**🖼 대표 썸네일 (img1 · 제미나이)**\n\n```\n큰글자: 13월의 월급 미리 계산\n작은글자: 홈택스 미리보기 3분이면 끝\n```\n\n---\n\n**코덱스 검수** (지적 반영해서 클로드가 수정함)\n\n판정: 수정필요\n\n- body2.txt: 공제 한도 문장을 자료 기준으로 수정\n\n한줄평: 절차가 명확하고 읽기 쉬움"}};
+
+let S={issues:[],run:null,live:false,err:''};
+const tok=()=>get('office.gh');const repo=()=>get('office.repo')||'ksb199704-bit/blog-office';
+async function gh(path){
+  const r=await fetch('https://api.github.com/repos/'+repo()+path,{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw new Error(r.status===401?'토큰이 맞지 않아요':r.status===404?'저장소를 찾을 수 없어요':'깃허브 응답 '+r.status);
+  return r.json();
+}
+async function load(){
+  if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
+  try{
+    const is=await gh('/issues?state=all&per_page=40&sort=created&direction=desc');
+    const issues=is.filter(i=>!i.pull_request).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
+    let run=null;
+    const rs=await gh('/actions/runs?per_page=5');
+    const live=rs.workflow_runs.find(r=>r.status!=='completed');
+    if(live){const js=await gh('/actions/runs/'+live.id+'/jobs');const st=(js.jobs[0]?.steps||[]).find(s=>s.status==='in_progress');run={step:st?st.name:'준비 중'}}
+    S={issues,run,live:true,err:''};
+  }catch(e){S={issues:DEMO.issues,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
+  render();
+}
+
+function residents(){
+  const open=S.issues.filter(i=>i.state==='open'),wait=open.filter(i=>i.labels.includes('검수대기')),fail=open.filter(i=>i.labels.includes('작성실패'));
+  const step=S.run?.step||'',night=isNight();
+  const today=new Date().toDateString(),made=S.issues.filter(i=>new Date(i.created_at).toDateString()===today).length;
+  const closed=b=>S.issues.filter(i=>i.state==='closed'&&blogOf(i.title)===b&&i.closed_at).sort((a,c)=>new Date(c.closed_at)-new Date(a.closed_at))[0];
+  const mins=i=>i?(Date.now()-new Date(i.closed_at))/60000:1e9;
+  const rest=p=>night?{pose:'sleep',bub:'쿨쿨'}:{pose:p||'tea',bub:'쉬는 중'};
+  const R={};
+  const researching=open.some(i=>i.labels.length===0);
+  R.pk=researching?{busy:1,pose:'phone',bub:'자료 모으는 중'}:night?rest():{pose:'idle',bub:'다음 조사 '+nextRoutine()};
+  R.pk.sub='오늘 만든 이슈 '+made+'개';
+  R.cl=/클로드 수정/.test(step)?{busy:1,pose:'work',bub:'지적 반영해서 고치는 중'}:/클로드/.test(step)?{busy:1,pose:'work',bub:'원고 쓰는 중'}:fail.length?{pose:'oops',bub:'다시 볼 원고 '+fail.length+'건'}:rest();
+  R.cl.sub='작성 대기 '+open.filter(i=>i.labels.includes('작성요청')).length+'건';
+  R.cx=/코덱스/.test(step)?{busy:1,pose:'work',bub:'네이버 기준 검수 중'}:wait.length?{pose:'cheer',bub:'검수 끝 '+wait.length+'건'}:rest('idle');
+  R.cx.sub='사실 대조 · 노출 기준';
+  R.gm=wait.length?{pose:'raise',bub:'썸네일 준비 '+wait.length+'건'}:rest();
+  R.gm.sub='발행할 때 대표사진 생성';
+  for(const [k,b] of [['f1','하루한팁'],['f2','생활한끗']]){
+    const l=closed(b),m=mins(l);
+    R[k]=m<15?{busy:1,pose:'work',bub:'#'+l.number+' 발행 중',fly:1}:m<180?{pose:'cheer',bub:'#'+l.number+' 발행 완료',spark:1}:rest('idle');
+    R[k].sub=l?'마지막 발행 '+ago(l.closed_at):'발행 기록 없음';
+  }
+  return R;
+}
+
+const COLS=[
+ {k:'work',t:'조사 · 작성',c:'#d97757',f:i=>i.state==='open'&&!i.labels.includes('검수대기')&&!i.labels.includes('작성실패'),who:i=>i.labels.length?'cl':'pk'},
+ {k:'wait',t:'검수대기',c:'#3a6fd0',f:i=>i.state==='open'&&i.labels.includes('검수대기'),who:()=>'cx'},
+ {k:'done',t:'발행 완료',c:'#2c9c63',f:i=>i.state==='closed',who:i=>blogOf(i.title)==='생활한끗'?'f2':'f1'},
+ {k:'fail',t:'다시 볼 것',c:'#e2543e',f:i=>i.state==='open'&&i.labels.includes('작성실패'),who:()=>'cl'}];
+const stageOf=i=>i.labels.includes('작성중')?'클로드가 쓰는 중':i.labels.includes('작성요청')?'작성 대기':i.labels.includes('검수대기')?'확인하고 발행하면 돼요':i.labels.includes('작성실패')?'작성 실패 · 확인 필요':i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):'피클 조사 중';
+
+function render(){
+  const R=residents(),sc=$('scene');
+  sc.classList.toggle('isnight',isNight());
+  const td=new Date().toDateString();
+  const done=S.issues.filter(i=>i.state==='closed'&&i.closed_at&&new Date(i.closed_at).toDateString()===td).length;
+  const waiting=S.issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기')).length;
+  let h='<div class="night"></div>';
+  h+=`<div class="board-sign"><img src="art/sign.webp" alt=""><b>오늘 발행 ${done}<br>발행 대기 ${waiting}</b></div>`;
+  for(const r of RES){
+    const s=R[r.id],d=DIM[r.id][s.pose]||DIM[r.id].idle,ht=H*d[1]/300;
+    h+=`<div class="res${s.busy?' busy':''}" style="left:${r.x}%;top:${r.y}%;height:${ht.toFixed(2)}%;--c:${r.c}"><div class="bub">${esc(s.bub)}</div><img class="who" src="art/${r.id}/${s.pose}.webp" alt="${esc(r.name)}">${s.spark?'<img class="spark" src="art/sparkle.webp" alt="">':''}<div class="plate">${esc(r.name)}</div></div>`;
+    if(s.fly)h+=`<img class="fly" src="art/letter.webp" alt="" style="left:${r.x}%;top:${r.y-32}%;--dx:${((50-r.x)*9).toFixed(0)}%;--dy:-180%">`;
+  }
+  sc.innerHTML=h;
+  $('people').innerHTML=RES.map(r=>{const s=R[r.id];return `<div class="p" style="--c:${r.c}"><img src="art/${r.id}/portrait.webp" alt=""><div><b>${esc(r.name)} <small style="font:13px 'Noto Sans KR';color:var(--mute)">${esc(r.role)}</small></b><span>${esc(s.bub)}</span><span>${esc(s.sub)}</span></div></div>`}).join('');
+  $('cols').innerHTML=COLS.map(c=>{const list=S.issues.filter(c.f).slice(0,c.k==='done'?6:20);
+    return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}</div>`}).join('');
+  $('demo').classList.toggle('on',!S.live);
+  $('dot').classList.toggle('live',S.live);
+  const busy=Object.values(R).filter(x=>x.busy).length;
+  $('stxt').textContent=(S.err?S.err+' · ':'')+(S.live?'실시간':'예시')+' · 일하는 주민 '+busy+'명 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+}
+
+async function detail(n){
+  const i=S.issues.find(x=>x.number==n);if(!i)return;
+  const col=COLS.find(c=>c.f(i))||COLS[0],who=col.who(i);
+  $('detail').classList.add('on');
+  $('dbox').innerHTML=`<img src="art/${who}/portrait.webp" alt=""><div><h3>#${i.number} ${esc(i.title)}</h3><p class="meta">${blogOf(i.title)} · ${esc(stageOf(i))}</p><div id="dbody">원고 불러오는 중…</div></div>`;
+  $('detail').scrollIntoView({behavior:'smooth',block:'start'});
+  let md='';
+  try{
+    if(S.live){const cs=await gh('/issues/'+n+'/comments?per_page=50');const d=[...cs].reverse().find(c=>/^## 클로드 원고/.test(c.body||''));md=d?d.body:''}
+    else md=DEMO.draft[n]||'';
+  }catch(e){md=''}
+  const pick=re=>(md.match(re)||[])[1]||'';
+  const title=pick(/\*\*제목\*\*\s*(.+)/),tags=pick(/\*\*태그\*\*\s*(.+)/),big=pick(/큰글자:\s*(.+)/),small=pick(/작은글자:\s*(.+)/),ver=pick(/판정:\s*(\S+)/),one=pick(/한줄평:\s*(.+)/);
+  const cmd=blogOf(i.title)+' 발행 '+n,vcol=ver==='통과'?'#2c9c63':ver?'#d97757':'#888';
+  const url='https://github.com/'+repo()+'/issues/'+n;
+  $('dbody').innerHTML=(md?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(ver||'검수 없음')}</span>${esc(one)}${/클로드가 수정함/.test(md)?' · 지적 반영 완료':''}</dd></dl>`:'<p class="meta">아직 원고가 없어요</p>')+
+   `<div class="btns">${i.state==='open'&&i.labels.includes('검수대기')?`<button class="btn" type="button" data-copy="${esc(cmd)}">피클 명령 복사 · ${esc(cmd)}</button>`:''}<button class="btn alt" type="button" data-copy="/수정 ">수정 댓글 복사</button>${S.live?`<a class="btn alt" href="${esc(url)}">깃허브에서 열기</a>`:''}<button class="btn alt" type="button" id="close">닫기</button></div>`+
+   (md?`<details><summary>원고 전체 보기</summary><pre class="raw">${esc(md)}</pre></details>`:'');
+}
+
+document.addEventListener('click',async e=>{
+  const it=e.target.closest('.it');if(it){detail(it.dataset.n);return}
+  const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='복사됨 ✓'}catch(x){cp.textContent=cp.dataset.copy}return}
+  if(e.target.id==='close')$('detail').classList.remove('on');
+});
+$('save').addEventListener('click',()=>{const t=$('tok').value.trim();if(t)put('office.gh',t);put('office.repo',$('repo').value.trim()||null);$('tok').value='';$('setbox').open=false;load()});
+$('forget').addEventListener('click',()=>{put('office.gh',null);load()});
+if(get('office.repo'))$('repo').value=get('office.repo');
+
+load();
+setInterval(load,60000);
+}
+</script>
+</body>
+</html>
