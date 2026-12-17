@@ -66,12 +66,28 @@ header h1 span{color:#ffd56b}
 .board-sign .post{width:12px;height:clamp(22px,3vw,40px);background:#8a5527;border:3px solid #5e3716;border-top:0}
 .fly{position:absolute;width:3.4%;z-index:3;animation:fly 3s ease-in-out infinite}
 @keyframes fly{0%{transform:translate(0,0) rotate(-8deg);opacity:0}15%,85%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(8deg);opacity:0}}
+.tiles{display:none}
+@media(max-width:700px){
+ .stage .scroll,.hint{display:none}
+ .stage{background:var(--bg);padding:12px 0 2px}
+ .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px}
+ .strip{display:none}
+}
+.tile{position:relative;border-radius:16px;overflow:hidden;border:3px solid var(--c);background:url(art/background.webp) no-repeat;background-size:430% auto;aspect-ratio:4/5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.tile.isnight::before{content:"";position:absolute;inset:0;background:rgba(12,16,48,.5)}
+.tile .tb{position:absolute;top:8px;left:8px;right:8px;text-align:center;background:#fffdf7;color:#2d2a26;border:2px solid var(--c);border-radius:12px;padding:4px 6px;font:14px/1.3 "Jua";z-index:2}
+.tile.busy .tb{background:var(--c);color:#fff}
+.tile img{position:relative;height:62%;width:auto;margin-bottom:26px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25));z-index:1}
+.tile.busy img{animation:bob .55s ease-in-out infinite alternate}
+.tile .tn{position:absolute;bottom:6px;left:6px;right:6px;text-align:center;background:rgba(255,250,240,.94);color:#2d2a26;border-radius:10px;font:14px "Jua";padding:2px 4px;z-index:2}
+.tile .tn small{font:12px "Noto Sans KR";color:#77705f;display:block;line-height:1.25}
 .hint{color:#e8f2dc;font-size:13px;text-align:center;padding:6px 0 8px}
 @media(min-width:900px){.hint{display:none}}
 </style>
 <section class="stage">
   <div class="scroll"><div class="scene" id="scene"><div class="night"></div></div></div>
   <div class="hint">옆으로 밀면 마을 전체가 보여요</div>
+  <div class="tiles" id="tiles"></div>
 </section>
 
 <style>
@@ -324,6 +340,8 @@ function render(){
     if(s.fly)h+=`<img class="fly" src="art/letter.webp" alt="" style="left:${r.x}%;top:${r.y-32}%;--dx:${((50-r.x)*9).toFixed(0)}%;--dy:-180%">`;
   }
   sc.innerHTML=h;
+  const nt=isNight();
+  $('tiles').innerHTML=RES.map(r=>{const st=R[r.id];return `<div class="tile${st.busy?' busy':''}${nt?' isnight':''}" style="--c:${r.c};background-position:${r.x}% ${r.y}%"><div class="tb">${esc(st.bub)}</div><img src="art/${r.id}/${st.pose}.webp" alt="${esc(r.name)}"><div class="tn">${esc(r.name)}<small>${esc(st.sub)}</small></div></div>`}).join('');
   $('people').innerHTML=RES.map(r=>{const s=R[r.id];return `<div class="p" style="--c:${r.c}"><img src="art/${r.id}/portrait.webp" alt=""><div><b>${esc(r.name)} <small style="font:13px 'Noto Sans KR';color:var(--mute)">${esc(r.role)}</small></b><span>${esc(s.bub)}</span><span>${esc(s.sub)}</span></div></div>`}).join('');
   $('cols').innerHTML=COLS.map(c=>{const list=S.issues.filter(c.f).slice(0,c.k==='done'?6:20);
     return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}${c.k==='done'&&hidden().length?`<button class="btn alt" type="button" id="togh" style="width:100%">${showHidden?'확인한 원고 다시 숨기기':'확인해서 숨긴 원고 '+hidden().length+'개 보기'}</button>`:''}</div>`}).join('');
@@ -332,7 +350,7 @@ function render(){
   $('demo').classList.toggle('on',!S.live);
   $('dot').classList.toggle('live',S.live);
   const busy=Object.values(R).filter(x=>x.busy).length;
-  $('stxt').textContent=(S.err?S.err+' · ':'')+(S.live?'실시간':'예시')+' · 일하는 주민 '+busy+'명 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  $('stxt').textContent=(S.err?S.err+' · ':'')+(S.live?'실시간':'예시')+' · 일하는 주민 '+busy+'명 · 오늘 발행 '+done+' · 대기 '+waiting+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 
 async function detail(n){
