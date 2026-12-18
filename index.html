@@ -255,6 +255,21 @@ const blogOf=t=>/^\[생활한끗\]/.test(t)?'생활한끗':'하루한팁';
 const bcol=b=>b==='생활한끗'?'#2c9c63':'#3a6fd0';
 const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
 const nextRoutine=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<11?'11:00':h<17?'17:00':'내일 11:00'};
+// 오늘 지난 루틴 시각(11시·17시) 중 가장 최근 것 · 없으면 null
+const lastSlot=()=>{const d=new Date(),h=d.getHours();const s=h>=17?17:h>=11?11:null;if(s===null)return null;const t=new Date(d);t.setHours(s,0,0,0);return t};
+function pickleState(open,night){
+  const kws=S.kws||[],now=Date.now(),min=t=>(now-new Date(t))/60000;
+  const kwOpen=kws.find(i=>i.state==='open');
+  if(kwOpen)return{busy:1,pose:'phone',bub:'키워드 고르는 중'};
+  const kwDone=kws.find(i=>i.state==='closed'&&min(i.closed_at)<90);
+  const after=t=>S.issues.some(i=>new Date(i.created_at)>new Date(t));
+  if(kwDone&&!after(kwDone.closed_at))return{busy:1,pose:'phone',bub:'추천 키워드로 자료 조사 중'};
+  if(open.some(i=>i.labels.length===0))return{busy:1,pose:'phone',bub:'자료 모으는 중'};
+  const slot=lastSlot();
+  if(slot&&now-slot<90*60000&&!kws.some(i=>new Date(i.created_at)>slot)&&!after(slot))
+    return{busy:1,pose:'phone',bub:slot.getHours()+':00 루틴 시작하는 중'};
+  return night?null:{pose:'idle',bub:'다음 조사 '+nextRoutine()};
+}
 const isNight=()=>{const h=new Date().getHours();return h>=21||h<7};
 
 const now=Date.now(),iso=m=>new Date(now-m*60000).toISOString();
@@ -289,6 +304,8 @@ async function load(){
   if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
   try{
     const is=await gh('/issues?state=all&per_page=40&sort=created&direction=desc');
+    const mapI=i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at});
+    const kws=is.filter(i=>!i.pull_request&&/^\[키워드\]/.test(i.title)).map(mapI);
     const issues=is.filter(i=>!i.pull_request&&!/^\[키워드\]/.test(i.title)).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
     let run=null;
     const rs=await gh('/actions/runs?per_page=5');
@@ -297,7 +314,7 @@ async function load(){
     await Promise.all(issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기')).map(async i=>{
       try{const ls=await ghList('drafts/'+(blogOf(i.title)==='생활한끗'?'sportrend':'ballog365')+'/'+i.number);i.thumb=ls.some(f=>f.name==='img1.jpg')}catch(e){}
     }));
-    S={issues,run,live:true,err:''};
+    S={issues,kws,run,live:true,err:''};
   }catch(e){S={issues:DEMO.issues,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
   render();
 }
@@ -310,8 +327,7 @@ function residents(){
   const mins=i=>i?(Date.now()-new Date(i.closed_at))/60000:1e9;
   const rest=p=>night?{pose:'sleep',bub:'쿨쿨'}:{pose:p||'tea',bub:'쉬는 중'};
   const R={};
-  const researching=open.some(i=>i.labels.length===0);
-  R.pk=researching?{busy:1,pose:'phone',bub:'자료 모으는 중'}:night?rest():{pose:'idle',bub:'다음 조사 '+nextRoutine()};
+  R.pk=pickleState(open,night)||rest();
   R.pk.sub='오늘 만든 이슈 '+made+'개';
   R.cl=/클로드 수정/.test(step)?{busy:1,pose:'work',bub:'지적 반영해서 고치는 중'}:/클로드/.test(step)?{busy:1,pose:'work',bub:'원고 쓰는 중'}:fail.length?{pose:'oops',bub:'다시 볼 원고 '+fail.length+'건'}:rest();
   R.cl.sub='작성 대기 '+open.filter(i=>i.labels.includes('작성요청')).length+'건';
