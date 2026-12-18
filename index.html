@@ -305,6 +305,7 @@ async function ghList(path){
   if(!r.ok)throw new Error(r.status);return r.json();
 }
 async function load(){
+  if(!window.__firstDone&&tok()){S={issues:[],kws:[],run:null,live:true,err:'',loading:true};try{render()}catch(e){}}
   if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
   try{
     const is=await gh('/issues?state=all&per_page=40&sort=created&direction=desc');
@@ -358,6 +359,7 @@ const stageOf=i=>i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):i.l
 
 function render(){
   const R=residents(),sc=$('scene');
+  if(S.loading)for(const k in R)R[k]={pose:'idle',bub:'불러오는 중',sub:''};
   sc.classList.toggle('isnight',isNight());
   const td=new Date().toDateString();
   const done=S.issues.filter(i=>i.state==='closed'&&i.closed_at&&new Date(i.closed_at).toDateString()===td).length;
@@ -381,6 +383,7 @@ function render(){
   $('demo').classList.toggle('on',!S.live);
   $('dot').classList.toggle('live',S.live);
   const busy=Object.values(R).filter(x=>x.busy).length;
+  if(S.loading){$('stxt').textContent='불러오는 중…';return}
   $('stxt').textContent=(S.err?S.err+' · ':'')+(S.live?'실시간':'예시')+' · 일하는 주민 '+busy+'명 · 오늘 발행 '+done+' · 대기 '+waiting+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 
