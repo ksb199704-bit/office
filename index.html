@@ -289,7 +289,7 @@ async function load(){
   if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
   try{
     const is=await gh('/issues?state=all&per_page=40&sort=created&direction=desc');
-    const issues=is.filter(i=>!i.pull_request).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
+    const issues=is.filter(i=>!i.pull_request&&!/^\[키워드\]/.test(i.title)).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
     let run=null;
     const rs=await gh('/actions/runs?per_page=5');
     const live=rs.workflow_runs.find(r=>r.status!=='completed');
