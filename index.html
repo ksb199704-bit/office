@@ -105,7 +105,7 @@ header h1 span{color:#ffd56b}
 .cmds{padding:22px 0 4px}
 .cmds h2{font-size:32px}
 .cmds>div>p{margin:2px 0 14px;color:var(--mute)}
-.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .cmd{background:var(--card);border:2px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .cmd h3{font-size:20px}
@@ -129,6 +129,12 @@ header h1 span{color:#ffd56b}
       <h3>하루한팁 지금 한 편 더</h3>
       <p>11시·17시 자동 조사 말고 지금 바로 한 편 만들고 싶을 때</p>
       <div class="row"><button class="btn" type="button" data-copy="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">명령 복사</button></div>
+      <div class="copied"></div>
+    </div>
+    <div class="cmd" style="--c:#5b73ee">
+      <h3>썸네일 미리 만들기</h3>
+      <p>발행 전에 제미나이 썸네일을 먼저 보고 싶을 때 · 만들어지면 원고 미리보기 첫 사진에 떠요</p>
+      <div class="row" id="thumbs"></div>
       <div class="copied"></div>
     </div>
     <div class="cmd" style="--c:#d97757">
@@ -310,7 +316,7 @@ function residents(){
   R.cx=/코덱스/.test(step)?{busy:1,pose:'work',bub:'네이버 기준 검수 중'}:wait.length?{pose:'cheer',bub:'검수 끝 '+wait.length+'건'}:rest('idle');
   R.cx.sub='사실 대조 · 노출 기준';
   R.gm=wait.length?{pose:'raise',bub:'썸네일 준비 '+wait.length+'건'}:rest();
-  R.gm.sub='발행할 때 대표사진 생성';
+  R.gm.sub='썸네일 미리 만들기 또는 발행할 때 생성';
   for(const [k,b] of [['f1','하루한팁'],['f2','생활한끗']]){
     const l=closed(b),m=mins(l);
     R[k]=m<15?{busy:1,pose:'work',bub:'#'+l.number+' 발행 중',fly:1}:m<180?{pose:'cheer',bub:'#'+l.number+' 발행 완료',spark:1}:rest('idle');
@@ -346,6 +352,7 @@ function render(){
   $('cols').innerHTML=COLS.map(c=>{const list=S.issues.filter(c.f).slice(0,c.k==='done'?6:20);
     return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}${c.k==='done'&&hidden().length?`<button class="btn alt" type="button" id="togh" style="width:100%">${showHidden?'확인한 원고 다시 숨기기':'확인해서 숨긴 원고 '+hidden().length+'개 보기'}</button>`:''}</div>`}).join('');
   const pend=S.issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기'));
+  $('thumbs').innerHTML=pend.length?pend.map(i=>{const c=blogOf(i.title)+' 썸네일 '+i.number;return `<button class="btn alt" type="button" data-copy="${esc(c)}">${esc(c)}</button>`}).join(''):'<span class="copied" style="color:var(--mute)">지금은 썸네일 만들 원고가 없어요</span>';
   $('pubs').innerHTML=pend.length?pend.map(i=>{const c=blogOf(i.title)+' 발행 '+i.number;return `<button class="btn alt" type="button" data-copy="${esc(c)}">${esc(c)}</button>`}).join(''):'<span class="copied" style="color:var(--mute)">지금은 발행할 원고가 없어요</span>';
   $('demo').classList.toggle('on',!S.live);
   $('dot').classList.toggle('live',S.live);
@@ -356,8 +363,8 @@ function render(){
 async function detail(n){
   const i=S.issues.find(x=>x.number==n);if(!i)return;
   const col=COLS.find(c=>c.f(i))||COLS[0],who=col.who(i),blog=blogOf(i.title),folder='drafts/'+(blog==='생활한끗'?'sportrend':'ballog365')+'/'+n;
-  const open=i.state==='open',wait=open&&i.labels.includes('검수대기'),cmd=blog+' 발행 '+n,url='https://github.com/'+repo()+'/issues/'+n;
-  const guide=wait?'<b>① 아래 원고와 사진 확인</b> → <b>② 괜찮으면</b> 발행 명령 복사 → 피클 채팅에 붙여넣기 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
+  const open=i.state==='open',wait=open&&i.labels.includes('검수대기'),cmd=blog+' 발행 '+n,tcmd=blog+' 썸네일 '+n,url='https://github.com/'+repo()+'/issues/'+n;
+  const guide=wait?'<b>① 썸네일 미리 만들기</b> 명령 복사 → 피클에게 보내기 (선택) → <b>② 원고와 사진 확인</b> → <b>③ 괜찮으면</b> 발행 명령 복사 → 피클 채팅에 붙여넣기 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
     :!open?'발행이 끝난 원고예요 · 블로그에서 확인했으면 <b>확인 완료</b>를 눌러 보드에서 숨겨요'
     :i.labels.includes('작성실패')?'클로드가 원고를 못 썼어요 · 깃허브 원본의 마지막 댓글에서 이유를 볼 수 있어요':'아직 작업 중이에요 · 원고가 나오면 검수대기 칸으로 옮겨져요';
   $('detail').classList.add('on');
@@ -379,10 +386,10 @@ async function detail(n){
   const bodies=Object.keys(files).filter(f=>/^body\d+\.txt$/.test(f)).map(f=>+f.match(/\d+/)[0]).sort((a,c)=>a-c);
   const secs=bodies.map(k=>{const t=(files['body'+k+'.txt']||'').trim().split('\n'),sub=t.shift()||'',paras=t.join('\n').split(/\n\s*\n/).filter(x=>x.trim());
     const src=(files['src'+k+'.txt']||'').trim(),has=imgs['img'+k+'.jpg'];
-    return `<div class="sec">${has?`<img class="ph" data-img="${esc(folder+'/img'+k+'.jpg')}" alt="사진 ${k}">`:`<div class="noph">${k===1?'대표 썸네일은 발행할 때 제미나이가 만들어요':'사진 '+k+' 없음'}</div>`}${src?`<div class="cap">${esc(src)}</div>`:''}<div class="tx"><h4>${esc(sub)}</h4>${paras.map(x=>`<p>${esc(x.trim())}</p>`).join('')}</div></div>`}).join('');
+    return `<div class="sec">${has?`<img class="ph" data-img="${esc(folder+'/img'+k+'.jpg')}" alt="사진 ${k}">`:`<div class="noph">${k===1?'아직 썸네일이 없어요 · 썸네일 미리 만들기 명령을 피클에게 보내면 여기에 떠요 (안 보내도 발행할 때 만들어져요)':'사진 '+k+' 없음'}</div>`}${src?`<div class="cap">${esc(src)}</div>`:''}<div class="tx"><h4>${esc(sub)}</h4>${paras.map(x=>`<p>${esc(x.trim())}</p>`).join('')}</div></div>`}).join('');
   const links=[files['link1.txt'],files['link2.txt']].filter(Boolean).map(x=>x.trim());
   $('dbody').innerHTML=(md||bodies.length?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(vshow)}</span>${esc(vtxt)}</dd>${links.length?`<dt>이전 글</dt><dd>${links.map(esc).join('<br>')}</dd>`:''}</dl>`:'<p class="meta">아직 원고가 없어요</p>')+
-   `<div class="btns">${wait?`<button class="btn" type="button" data-copy="${esc(cmd)}">발행 명령 복사 · ${esc(cmd)}</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">${hidden().includes(+n)?'다시 보드에 보이기':'확인 완료 · 보드에서 숨기기'}</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div>`+
+   `<div class="btns">${wait?`<button class="btn alt" type="button" data-copy="${esc(tcmd)}">${imgs['img1.jpg']?'썸네일 다시 만들기':'썸네일 미리 만들기'} · ${esc(tcmd)}</button>`:''}${wait?`<button class="btn" type="button" data-copy="${esc(cmd)}">발행 명령 복사 · ${esc(cmd)}</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">${hidden().includes(+n)?'다시 보드에 보이기':'확인 완료 · 보드에서 숨기기'}</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div>`+
    (secs?`<h3 style="font-size:22px;margin:18px 0 0">블로그에 올라갈 모습</h3><div class="draft">${secs}</div>`:'')+
    (open&&md?`<div class="fix"><h3 style="font-size:20px">수정 요청</h3><p>고칠 내용을 적고 복사 → <b>깃허브 원본 보기</b> 맨 아래 댓글칸에 붙여넣고 Comment → 2~3분 뒤 클로드가 다시 써요</p><textarea id="fixtxt" placeholder="예 2번 사진 문단을 더 짧게 · 제목에 날짜 넣어줘"></textarea><div class="btns"><button class="btn" type="button" id="fixcopy">수정 요청 문장 복사</button><a class="btn alt" href="${esc(url)}#new_comment_field">깃허브 댓글칸 열기</a></div></div>`:'');
   if(S.live)document.querySelectorAll('#dbody img[data-img]').forEach(async im=>{try{im.src=await ghRaw(im.dataset.img,1)}catch(e){im.replaceWith(Object.assign(document.createElement('div'),{className:'noph',textContent:'사진을 불러오지 못했어요 (토큰에 Contents 읽기 권한 필요)'}))}});
