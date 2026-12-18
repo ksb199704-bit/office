@@ -295,6 +295,9 @@ async function load(){
     const rs=await gh('/actions/runs?per_page=5');
     const live=rs.workflow_runs.find(r=>r.status!=='completed');
     if(live){const js=await gh('/actions/runs/'+live.id+'/jobs');const st=(js.jobs[0]?.steps||[]).find(s=>s.status==='in_progress');run={step:st?st.name:'준비 중'}}
+    await Promise.all(issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기')).map(async i=>{
+      try{const ls=await ghList('drafts/'+(blogOf(i.title)==='생활한끗'?'sportrend':'ballog365')+'/'+i.number);i.thumb=ls.some(f=>f.name==='img1.jpg')}catch(e){}
+    }));
     S={issues,run,live:true,err:''};
   }catch(e){S={issues:DEMO.issues,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
   render();
@@ -315,8 +318,9 @@ function residents(){
   R.cl.sub='작성 대기 '+open.filter(i=>i.labels.includes('작성요청')).length+'건';
   R.cx=/코덱스/.test(step)?{busy:1,pose:'work',bub:'네이버 기준 검수 중'}:wait.length?{pose:'cheer',bub:'검수 끝 '+wait.length+'건'}:rest('idle');
   R.cx.sub='사실 대조 · 노출 기준';
-  R.gm=wait.length?{pose:'raise',bub:'썸네일 준비 '+wait.length+'건'}:rest();
-  R.gm.sub='썸네일 미리 만들기 또는 발행할 때 생성';
+  const tdo=wait.filter(i=>!i.thumb),tok2=wait.length-tdo.length;
+  R.gm=tdo.length?{pose:'raise',bub:'썸네일 만들 원고 '+tdo.length+'건'}:tok2?{pose:'cheer',bub:'썸네일 완성 '+tok2+'건'}:rest();
+  R.gm.sub='검수 끝난 원고 썸네일 담당';
   for(const [k,b] of [['f1','하루한팁'],['f2','생활한끗']]){
     const l=closed(b),m=mins(l);
     R[k]=m<15?{busy:1,pose:'work',bub:'#'+l.number+' 발행 중',fly:1}:m<180?{pose:'cheer',bub:'#'+l.number+' 발행 완료',spark:1}:rest('idle');
