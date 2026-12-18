@@ -127,7 +127,7 @@ header h1 span{color:#ffd56b}
     </div>
     <div class="cmd" style="--c:#3a6fd0">
       <h3>하루한팁 지금 한 편 더</h3>
-      <p>11시·17시 자동 조사 말고 지금 바로 한 편 만들고 싶을 때</p>
+      <p>11시·14시 자동 조사 말고 지금 바로 한 편 만들고 싶을 때</p>
       <div class="row"><button class="btn" type="button" data-copy="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">명령 복사</button></div>
       <div class="copied"></div>
     </div>
@@ -255,9 +255,9 @@ const H=26;
 const blogOf=t=>/^\[생활한끗\]/.test(t)?'생활한끗':'하루한팁';
 const bcol=b=>b==='생활한끗'?'#2c9c63':'#3a6fd0';
 const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
-const nextRoutine=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<11?'11:00':h<17?'17:00':'내일 11:00'};
-// 오늘 지난 루틴 시각(11시·17시) 중 가장 최근 것 · 없으면 null
-const lastSlot=()=>{const d=new Date(),h=d.getHours();const s=h>=17?17:h>=11?11:null;if(s===null)return null;const t=new Date(d);t.setHours(s,0,0,0);return t};
+const nextRoutine=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<11?'11:00':h<14?'14:00':'내일 11:00'};
+// 오늘 지난 루틴 시각(11시·14시) 중 가장 최근 것 · 없으면 null
+const lastSlot=()=>{const d=new Date(),h=d.getHours();const s=h>=14?14:h>=11?11:null;if(s===null)return null;const t=new Date(d);t.setHours(s,0,0,0);return t};
 function pickleState(open,night){
   const kws=S.kws||[],now=Date.now(),min=t=>(now-new Date(t))/60000;
   const kwOpen=kws.find(i=>i.state==='open');
