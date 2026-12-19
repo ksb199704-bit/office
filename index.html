@@ -47,7 +47,7 @@ header h1 span{color:#ffd56b}
   <h1>갸비스 <span>블로그 마을</span></h1>
   <div id="status"><i id="dot"></i><span id="stxt">불러오는 중…</span></div>
 </div></header>
-<div id="demo"><div class="wrap">지금은 예시 장면이에요 · 맨 아래 설정에 깃허브 읽기 토큰을 넣으면 실제 사무실이 움직여요</div></div>
+<div id="demo"><div class="wrap">지금은 예시 장면이에요 · 맨 아래 설정에 깃허브 토큰을 넣으면 실제 사무실이 움직여요</div></div>
 
 <style>
 .stage{background:#5f8f3e}
@@ -117,22 +117,33 @@ header h1 span{color:#ffd56b}
 .cmd input{width:100%;font-size:16px;padding:9px 11px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .cmd .row{display:flex;flex-wrap:wrap;gap:6px}
 .copied{font-size:13px;color:var(--green);min-height:18px}
+.copied.bad{color:var(--tomato)}
+.cmd .btn.sm{min-height:44px;padding:6px 12px;font-size:15px}
+.outbox{margin-top:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.outbox h3{font-size:20px;margin-bottom:6px}
+.ob{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:8px 0;border-top:1px dashed var(--line);font-size:15px}
+.ob:first-of-type{border-top:0}
+.ob .st{font:14px "Jua";color:#fff;border-radius:7px;padding:1px 8px;align-self:start;white-space:nowrap}
+.ob small{color:var(--mute);font-size:13px}
+.ob .obres{grid-column:2;background:var(--soft);border-radius:10px;padding:6px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ob .pick{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.ob .pick input{flex:1 1 200px;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 </style>
 <section class="cmds"><div class="wrap">
   <h2>피클에게 보낼 명령</h2>
-  <p>버튼을 누르면 문장이 복사돼요 · 피클 채팅에 붙여넣고 보내면 끝</p>
+  <p><b>보내기</b>를 누르면 피클이 5분 안에 알아서 시작해요 · 급할 땐 <b>복사</b>해서 피클 채팅에 바로 붙여넣어도 돼요</p>
   <div class="cgrid">
     <div class="cmd" style="--c:#2c9c63">
       <h3>생활한끗 글 시작</h3>
       <p>피클이 상품을 고르고 자료·사진을 모아요 · 힌트를 비우면 상품 후보 3개를 먼저 보여줘요</p>
       <input id="hint" type="text" placeholder="분야나 상품 힌트 (예 주방 수납) · 비워도 돼요">
-      <div class="row"><button class="btn" type="button" id="c-life">명령 복사</button></div>
+      <div class="row"><button class="btn" type="button" id="c-life-send">피클에게 보내기</button><button class="btn alt sm" type="button" id="c-life">복사</button></div>
       <div class="copied" id="c-life-m"></div>
     </div>
     <div class="cmd" style="--c:#3a6fd0">
       <h3>하루한팁 지금 한 편 더</h3>
       <p>11시·14시 자동 조사 말고 지금 바로 한 편 만들고 싶을 때</p>
-      <div class="row"><button class="btn" type="button" data-copy="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">명령 복사</button></div>
+      <div class="row"><button class="btn" type="button" data-send="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">피클에게 보내기</button><button class="btn alt sm" type="button" data-copy="지금 하루한팁 자료조사·작성요청 루틴을 한 번만 실행해줘">복사</button></div>
       <div class="copied"></div>
     </div>
     <div class="cmd" style="--c:#5b73ee">
@@ -143,10 +154,12 @@ header h1 span{color:#ffd56b}
     </div>
     <div class="cmd" style="--c:#d97757">
       <h3>발행하기</h3>
-      <p>검수대기 원고를 확인했으면 번호 버튼을 눌러 발행 명령을 복사해요</p>
+      <p>검수대기 원고를 확인했으면 번호 버튼을 눌러 피클에게 발행을 맡겨요</p>
       <div class="row" id="pubs"></div>
+      <div class="copied"></div>
     </div>
   </div>
+  <div class="outbox" id="outbox"></div>
 </div></section>
 
 <style>
@@ -204,6 +217,7 @@ pre.raw{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:1
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:28px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .btn{min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:var(--green);color:#fff;font:17px "Jua";text-decoration:none;display:inline-flex;align-items:center}
+.btn:disabled{opacity:.55;cursor:default}
 .btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn:focus-visible{outline:3px solid var(--sky)}
 </style>
@@ -223,10 +237,11 @@ footer{padding:4px 0 36px;font-size:13px;color:var(--mute)}
     <summary>설정 · 깃허브 연결</summary>
     <ol>
       <li>깃허브 → Settings → Developer settings → Fine-grained tokens → Generate new token</li>
-      <li>저장소는 blog-office 하나만 · 권한은 Issues · Contents · Actions 모두 Read-only (사진 미리보기에 Contents 필요)</li>
-      <li>만든 토큰을 아래에 붙여넣기 · 이 기기 브라우저에만 저장되고 다른 곳으로 보내지 않아요</li>
+      <li>저장소는 blog-office 하나만 · 권한은 <b>Issues만 Read and write</b> · Contents · Actions는 Read-only (사진 미리보기에 Contents 필요)</li>
+      <li>Issues 쓰기 권한이 있어야 <b>피클에게 보내기</b>와 <b>수정 요청 보내기</b>가 돼요 · 읽기 전용 토큰이면 보기만 돼요</li>
+      <li>만든 토큰을 아래에 붙여넣기 · 이 기기 브라우저에만 저장되고 깃허브 말고 다른 곳으로 보내지 않아요</li>
     </ol>
-    <label for="tok">읽기 전용 토큰</label>
+    <label for="tok">깃허브 토큰</label>
     <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
     <label for="repo">저장소</label>
     <input id="repo" type="text" value="ksb199704-bit/blog-office">
@@ -261,6 +276,22 @@ const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?
 const nextRoutine=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<11?'11:00':h<14?'14:00':'내일 11:00'};
 // 오늘 지난 루틴 시각(11시·14시) 중 가장 최근 것 · 없으면 null
 const lastSlot=()=>{const d=new Date(),h=d.getHours();const s=h>=14?14:h>=11?11:null;if(s===null)return null;const t=new Date(d);t.setHours(s,0,0,0);return t};
+const cmdShort=c=>/자료조사·작성요청/.test(c)?'하루한팁 한 편 더':c;
+// 피클명령 이슈 상태가 있으면 그걸 먼저 보여줌
+function cmdState(){
+  const cs=S.cmds||[],min=t=>(Date.now()-new Date(t))/60000;
+  const doing=cs.find(c=>c.state==='open'&&c.labels.includes('처리중'));
+  if(doing)return{busy:1,pose:'work',bub:cmdShort(doing.cmd)+' 하는 중'};
+  const q=cs.filter(c=>c.state==='open');
+  if(q.length)return{busy:1,pose:'phone',bub:'명령 '+q.length+'건 받음 · 5분 안에 시작'};
+  const last=cs.find(c=>c.state==='closed'&&c.closed_at);
+  if(last&&min(last.closed_at)<30){
+    if(last.labels.includes('실패'))return{pose:'oops',bub:cmdShort(last.cmd)+' 실패 · 확인해 주세요'};
+    if(last.labels.includes('선택대기'))return{pose:'raise',bub:'후보 골라주세요'};
+    return{pose:'cheer',bub:cmdShort(last.cmd)+' 완료',spark:1};
+  }
+  return null;
+}
 function pickleState(open,night){
   const kws=S.kws||[],now=Date.now(),min=t=>(now-new Date(t))/60000;
   const kwOpen=kws.find(i=>i.state==='open');
@@ -284,6 +315,10 @@ const DEMO={issues:[
  {number:6,title:'[하루한팁] 연금저축·IRP 세액공제 12월 31일 마감',labels:[],state:'closed',created_at:iso(1500),updated_at:iso(1400),closed_at:iso(1400)}],
  run:{step:'클로드 작성'},
  files:{11:{'title.txt':'연말정산 미리보기 13월의 월급 미리 계산하는 법','tags.txt':'연말정산,연말정산미리보기,13월의월급,홈택스,하루한팁365','thumb.txt':'큰글자: 13월의 월급 미리 계산\n작은글자: 홈택스 미리보기 3분이면 끝','body1.txt':'연말정산 미리보기란\n홈택스에서 1~9월 카드 사용액으로 올해 환급액을 미리 계산해 볼 수 있어요.\n\n남은 석 달 동안 무엇을 더 쓰면 좋을지 감이 잡힙니다.','body2.txt':'들어가는 순서\n홈택스 접속 후 장려금·연말정산 메뉴에서 연말정산 미리보기를 누르면 돼요.','src2.txt':'출처: 국세청'}},
+ cmds:[
+  {number:14,cmd:"하루한팁 썸네일 11",labels:["처리중"],state:"open",created_at:iso(3),updated_at:iso(1)},
+  {number:9,cmd:"생활한끗 조사",labels:["선택대기"],state:"closed",created_at:iso(70),updated_at:iso(55),closed_at:iso(55),result:"상품 후보 3개예요\n1. 진공 압축 이불 수납팩\n2. 냉장고 정리 트레이\n3. 틈새 슬라이딩 수납장"},
+  {number:7,cmd:"하루한팁 발행 6",labels:[],state:"closed",created_at:iso(1460),updated_at:iso(1400),closed_at:iso(1400),result:"발행 웹훅 호출 완료 (HTTP 200) · 이슈 #6 닫았어요"}],
  draft:{11:"## 클로드 원고 (ballog365 / 사진 4장)\n\n**제목** 연말정산 미리보기 13월의 월급 미리 계산하는 법\n\n**태그** 연말정산,연말정산미리보기,13월의월급,홈택스,하루한팁365\n\n---\n\n**🖼 대표 썸네일 (img1 · 제미나이)**\n\n```\n큰글자: 13월의 월급 미리 계산\n작은글자: 홈택스 미리보기 3분이면 끝\n```\n\n---\n\n**코덱스 검수** (지적 반영해서 클로드가 수정함)\n\n판정: 수정필요\n\n- body2.txt: 공제 한도 문장을 자료 기준으로 수정\n\n한줄평: 절차가 명확하고 읽기 쉬움"}};
 
 let S={issues:[],run:null,live:false,err:''};
@@ -304,14 +339,31 @@ async function ghList(path){
   const r=await fetch('https://api.github.com/repos/'+repo()+'/contents/'+enc(path),{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'}});
   if(!r.ok)throw new Error(r.status);return r.json();
 }
+async function ghWrite(path,body){
+  const r=await fetch('https://api.github.com/repos/'+repo()+path,{method:'POST',headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status===401?'토큰이 맞지 않아요':r.status===403||r.status===404?'토큰에 Issues 쓰기 권한이 없어요 · 아래 설정에서 토큰을 바꿔 주세요':'깃허브 응답 '+r.status);
+  return r.json();
+}
+// 피클명령 이슈: 오피스 → 깃허브 → 피클 5분 조건 확인 루틴이 처리하고 결과 댓글 + 닫기
+const CMD_RE=/^\[피클명령\]\s*/;
+const resCache={};
+async function attachResults(cmds){
+  await Promise.all(cmds.filter(c=>c.state==='closed'&&c.comments>0).slice(0,5).map(async c=>{
+    const key=c.number+'@'+c.updated_at;
+    if(!(key in resCache)){try{const cs=await gh('/issues/'+c.number+'/comments?per_page=20');resCache[key]=(cs[cs.length-1]||{}).body||''}catch(e){resCache[key]=''}}
+    c.result=resCache[key];
+  }));
+}
 async function load(){
-  if(!window.__firstDone&&tok()){S={issues:[],kws:[],run:null,live:true,err:'',loading:true};try{render()}catch(e){}}
-  if(!tok()){S={issues:DEMO.issues,run:DEMO.run,live:false,err:''};render();return}
+  if(!window.__firstDone&&tok()){S={issues:[],kws:[],cmds:[],run:null,live:true,err:'',loading:true};try{render()}catch(e){}}
+  if(!tok()){S={issues:DEMO.issues,cmds:DEMO.cmds,run:DEMO.run,live:false,err:''};render();return}
   try{
     const is=await gh('/issues?state=all&per_page=40&sort=created&direction=desc');
     const mapI=i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at});
     const kws=is.filter(i=>!i.pull_request&&/^\[키워드\]/.test(i.title)).map(mapI);
-    const issues=is.filter(i=>!i.pull_request&&!/^\[키워드\]/.test(i.title)).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
+    const cmds=is.filter(i=>!i.pull_request&&CMD_RE.test(i.title)).map(i=>({...mapI(i),cmd:i.title.replace(CMD_RE,'').trim(),comments:i.comments}));
+    await attachResults(cmds);
+    const issues=is.filter(i=>!i.pull_request&&!/^\[키워드\]/.test(i.title)&&!CMD_RE.test(i.title)).map(i=>({number:i.number,title:i.title,labels:i.labels.map(l=>l.name),state:i.state,created_at:i.created_at,updated_at:i.updated_at,closed_at:i.closed_at}));
     let run=null;
     const rs=await gh('/actions/runs?per_page=5');
     const live=rs.workflow_runs.find(r=>r.status!=='completed');
@@ -319,8 +371,8 @@ async function load(){
     await Promise.all(issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기')).map(async i=>{
       try{const ls=await ghList('drafts/'+(blogOf(i.title)==='생활한끗'?'sportrend':'ballog365')+'/'+i.number);i.thumb=ls.some(f=>f.name==='img1.jpg')}catch(e){}
     }));
-    S={issues,kws,run,live:true,err:''};
-  }catch(e){S={issues:DEMO.issues,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
+    S={issues,kws,cmds,run,live:true,err:''};
+  }catch(e){S={issues:DEMO.issues,cmds:DEMO.cmds,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
   render();
   if(!window.__firstDone){window.__firstDone=1;__top();requestAnimationFrame(__top)}
 }
@@ -333,7 +385,7 @@ function residents(){
   const mins=i=>i?(Date.now()-new Date(i.closed_at))/60000:1e9;
   const rest=p=>night?{pose:'sleep',bub:'쿨쿨'}:{pose:p||'tea',bub:'쉬는 중'};
   const R={};
-  R.pk=pickleState(open,night)||rest();
+  R.pk=cmdState()||pickleState(open,night)||rest();
   R.pk.sub='오늘 만든 이슈 '+made+'개';
   R.cl=/클로드 수정/.test(step)?{busy:1,pose:'work',bub:'지적 반영해서 고치는 중'}:/클로드/.test(step)?{busy:1,pose:'work',bub:'원고 쓰는 중'}:fail.length?{pose:'oops',bub:'다시 볼 원고 '+fail.length+'건'}:rest();
   R.cl.sub='작성 대기 '+open.filter(i=>i.labels.includes('작성요청')).length+'건';
@@ -378,8 +430,10 @@ function render(){
   $('cols').innerHTML=COLS.map(c=>{const list=S.issues.filter(c.f).slice(0,c.k==='done'?6:20);
     return `<div class="col" style="--c:${c.c}"><h3>${c.t}<b>${list.length}</b></h3>${list.length?list.map(i=>{const b=blogOf(i.title);return `<button class="it" type="button" data-n="${i.number}" style="--c:${c.c}"><img src="art/${c.who(i)}/portrait.webp" alt=""><span><em><span class="bl" style="background:${bcol(b)}">${b}</span>#${i.number} ${esc(i.title.replace(/^\[[^\]]+\]\s*/,''))}</em><small>${esc(stageOf(i))}</small></span></button>`}).join(''):'<div class="empty">비어 있어요</div>'}</div>`}).join('');
   const pend=S.issues.filter(i=>i.state==='open'&&i.labels.includes('검수대기'));
-  $('thumbs').innerHTML=pend.length?pend.map(i=>{const c=blogOf(i.title)+' 썸네일 '+i.number;return `<button class="btn alt" type="button" data-copy="${esc(c)}">${esc(c)}</button>`}).join(''):'<span class="copied" style="color:var(--mute)">지금은 썸네일 만들 원고가 없어요</span>';
-  $('pubs').innerHTML=pend.length?pend.map(i=>{const c=blogOf(i.title)+' 발행 '+i.number;return `<button class="btn alt" type="button" data-copy="${esc(c)}">${esc(c)}</button>`}).join(''):'<span class="copied" style="color:var(--mute)">지금은 발행할 원고가 없어요</span>';
+  const sendBtns=c=>{const sent=(S.cmds||[]).some(x=>x.state==='open'&&x.cmd===c);return `<button class="btn sm" type="button" data-send="${esc(c)}"${sent?' disabled':''}>${esc(c)}${sent?' · 보냄':' · 보내기'}</button><button class="btn alt sm" type="button" data-copy="${esc(c)}">복사</button>`};
+  $('thumbs').innerHTML=pend.length?pend.map(i=>sendBtns(blogOf(i.title)+' 썸네일 '+i.number)).join(''):'<span class="copied" style="color:var(--mute)">지금은 썸네일 만들 원고가 없어요</span>';
+  $('pubs').innerHTML=pend.length?pend.map(i=>sendBtns(blogOf(i.title)+' 발행 '+i.number)).join(''):'<span class="copied" style="color:var(--mute)">지금은 발행할 원고가 없어요</span>';
+  renderOutbox();
   $('demo').classList.toggle('on',!S.live);
   $('dot').classList.toggle('live',S.live);
   const busy=Object.values(R).filter(x=>x.busy).length;
@@ -387,11 +441,34 @@ function render(){
   $('stxt').textContent=(S.err?S.err+' · ':'')+(S.live?'실시간':'예시')+' · 일하는 주민 '+busy+'명 · 오늘 발행 '+done+' · 대기 '+waiting+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 
+function renderOutbox(){
+  const cs=(S.cmds||[]).slice(0,6),min=t=>(Date.now()-new Date(t))/60000;
+  const st=c=>c.state==='open'?(c.labels.includes('처리중')?['하는 중','#d97757']:['대기','#888']):c.labels.includes('실패')?['실패','#e2543e']:c.labels.includes('선택대기')?['골라주세요','#3a7bd5']:['완료','#2c9c63'];
+  $('outbox').innerHTML='<h3>보낸 명령 <small style="font:13px \'Noto Sans KR\';color:var(--mute)">피클이 5분마다 확인해요</small></h3>'+(cs.length?cs.map(c=>{const [t,col]=st(c);
+    const note=c.state==='open'?(c.labels.includes('처리중')?'피클이 하고 있어요':'다음 확인 때 시작해요 (5분 안)'):'';
+    const pick=c.state==='closed'&&c.labels.includes('선택대기')&&min(c.closed_at)<1440;
+    return `<div class="ob"><span class="st" style="background:${col}">${t}</span><div>${esc(c.cmd)} <small>· ${ago(c.created_at)} · #${c.number}${note?' · '+note:''}</small></div>${c.result?`<div class="obres">${esc(c.result.slice(0,700))}</div>`:''}${pick?`<div class="pick"><input type="text" data-pickfor="${c.number}" placeholder="고른 상품 (예 2번 냉장고 정리 트레이)"><button class="btn sm" type="button" data-pick="${c.number}">이걸로 조사 시작</button></div>`:''}</div>`}).join(''):'<div class="empty">아직 보낸 명령이 없어요</div>')+'<div class="copied" id="ob-m"></div>';
+}
+
+async function sendCmd(cmd,msg,btn){
+  const say=(t,bad)=>{if(msg){msg.textContent=t;msg.classList.toggle('bad',!!bad)}};
+  if(!S.live||!tok())return say('지금은 예시 화면이에요 · 아래 설정에서 토큰을 넣어야 보낼 수 있어요',1);
+  if((S.cmds||[]).some(c=>c.state==='open'&&c.cmd===cmd))return say('이미 보낸 명령이에요 · 피클이 처리할 때까지 기다려 주세요',1);
+  if(/ 발행 \d+$/.test(cmd)&&!confirm(cmd+'\n\n피클에게 발행을 맡길까요? 발행되면 되돌리기 어려워요.'))return;
+  if(btn)btn.disabled=true;say('보내는 중…');
+  try{
+    const r=await ghWrite('/issues',{title:'[피클명령] '+cmd,body:cmd+'\n\n(오피스에서 보낸 명령 · 피클이 처리하고 결과를 댓글로 남겨요)',labels:['피클명령']});
+    (S.cmds=S.cmds||[]).unshift({number:r.number,cmd,labels:['피클명령'],state:'open',created_at:r.created_at,updated_at:r.updated_at});
+    render();say('보냈어요 ✓ '+cmd+' · 피클이 5분 안에 시작해요');
+    setTimeout(load,2000);
+  }catch(e){if(btn)btn.disabled=false;say(e.message||'보내지 못했어요',1)}
+}
+
 async function detail(n){
   const i=S.issues.find(x=>x.number==n);if(!i)return;
   const col=COLS.find(c=>c.f(i))||COLS[0],who=col.who(i),blog=blogOf(i.title),folder='drafts/'+(blog==='생활한끗'?'sportrend':'ballog365')+'/'+n;
   const open=i.state==='open',wait=open&&i.labels.includes('검수대기'),cmd=blog+' 발행 '+n,tcmd=blog+' 썸네일 '+n,url='https://github.com/'+repo()+'/issues/'+n;
-  const guide=wait?'<b>① 썸네일 미리 만들기</b> 명령 복사 → 피클에게 보내기 (선택) → <b>② 원고와 사진 확인</b> → <b>③ 괜찮으면</b> 발행 명령 복사 → 피클 채팅에 붙여넣기 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
+  const guide=wait?'<b>① 썸네일 미리 만들기</b> 피클에게 보내기 (선택) → <b>② 원고와 사진 확인</b> → <b>③ 괜찮으면</b> 발행을 피클에게 보내기 · 피클이 5분 안에 시작해요 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
     :!open?'발행이 끝난 원고예요 · 블로그에서 확인했으면 <b>확인 완료</b>를 눌러 오피스에서 지워요'
     :i.labels.includes('작성실패')?'클로드가 원고를 못 썼어요 · 깃허브 원본의 마지막 댓글에서 이유를 볼 수 있어요':'아직 작업 중이에요 · 원고가 나오면 검수대기 칸으로 옮겨져요';
   $('detail').classList.add('on');
@@ -416,9 +493,9 @@ async function detail(n){
     return `<div class="sec">${has?`<img class="ph" data-img="${esc(folder+'/img'+k+'.jpg')}" alt="사진 ${k}">`:`<div class="noph">${k===1?'아직 썸네일이 없어요 · 썸네일 미리 만들기 명령을 피클에게 보내면 여기에 떠요 (안 보내도 발행할 때 만들어져요)':'사진 '+k+' 없음'}</div>`}${src?`<div class="cap">${esc(src)}</div>`:''}<div class="tx"><h4>${esc(sub)}</h4>${paras.map(x=>`<p>${esc(x.trim())}</p>`).join('')}</div></div>`}).join('');
   const links=[files['link1.txt'],files['link2.txt']].filter(Boolean).map(x=>x.trim());
   $('dbody').innerHTML=(md||bodies.length?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(vshow)}</span>${esc(vtxt)}</dd>${links.length?`<dt>이전 글</dt><dd>${links.map(esc).join('<br>')}</dd>`:''}</dl>`:'<p class="meta">아직 원고가 없어요</p>')+
-   `<div class="btns">${wait?`<button class="btn alt" type="button" data-copy="${esc(tcmd)}">${imgs['img1.jpg']?'썸네일 다시 만들기':'썸네일 미리 만들기'} · ${esc(tcmd)}</button>`:''}${wait?`<button class="btn" type="button" data-copy="${esc(cmd)}">발행 명령 복사 · ${esc(cmd)}</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">확인 완료 · 오피스에서 지우기</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div>`+
+   `<div class="btns">${wait?`<button class="btn alt" type="button" data-send="${esc(tcmd)}">${imgs['img1.jpg']?'썸네일 다시 만들기':'썸네일 미리 만들기'} · 피클에게 보내기</button>`:''}${wait?`<button class="btn" type="button" data-send="${esc(cmd)}">${esc(cmd)} · 피클에게 보내기</button><button class="btn alt" type="button" data-copy="${esc(cmd)}">발행 명령 복사</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">확인 완료 · 오피스에서 지우기</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div><div class="copied" id="dmsg"></div>`+
    (secs?`<h3 style="font-size:22px;margin:18px 0 0">블로그에 올라갈 모습</h3><div class="draft">${secs}</div>`:'')+
-   (open&&md?`<div class="fix"><h3 style="font-size:20px">수정 요청</h3><p>고칠 내용을 적고 복사 → <b>깃허브 원본 보기</b> 맨 아래 댓글칸에 붙여넣고 Comment → 2~3분 뒤 클로드가 다시 써요</p><textarea id="fixtxt" placeholder="예 2번 사진 문단을 더 짧게 · 제목에 날짜 넣어줘"></textarea><div class="btns"><button class="btn" type="button" id="fixcopy">수정 요청 문장 복사</button><a class="btn alt" href="${esc(url)}#new_comment_field">깃허브 댓글칸 열기</a></div></div>`:'');
+   (open&&md?`<div class="fix"><h3 style="font-size:20px">수정 요청</h3><p>고칠 내용을 적고 <b>보내기</b> → 2~3분 뒤 클로드가 다시 써요</p><textarea id="fixtxt" placeholder="예 2번 사진 문단을 더 짧게 · 제목에 날짜 넣어줘"></textarea><div class="btns"><button class="btn" type="button" id="fixsend" data-n="${n}">수정 요청 보내기</button><button class="btn alt" type="button" id="fixcopy">복사</button><a class="btn alt" href="${esc(url)}#new_comment_field">깃허브 댓글칸 열기</a></div><div class="copied" id="fixmsg"></div></div>`:'');
   if(S.live)document.querySelectorAll('#dbody img[data-img]').forEach(async im=>{try{im.src=await ghRaw(im.dataset.img,1)}catch(e){im.replaceWith(Object.assign(document.createElement('div'),{className:'noph',textContent:'사진을 불러오지 못했어요 (토큰에 Contents 읽기 권한 필요)'}))}});
 }
 
@@ -428,6 +505,12 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='close')$('detail').classList.remove('on');
   const hd=e.target.closest('[data-hide]');if(hd){const k=+hd.dataset.hide,h=hidden();if(!h.includes(k))setHidden([...h,k].slice(-300));$('detail').classList.remove('on');render();return}
   if(e.target.id==='fixcopy'){const t=$('fixtxt').value.trim();if(!t){$('fixtxt').focus();return}try{await navigator.clipboard.writeText('/수정 '+t);e.target.textContent='복사됨 ✓ 이제 댓글칸에 붙여넣기'}catch(x){e.target.textContent='/수정 '+t}return}
+  const sd=e.target.closest('[data-send]');if(sd){sendCmd(sd.dataset.send,sd.closest('.cmd')?.querySelector('.copied')||$('dmsg')||$('ob-m'),sd);return}
+  if(e.target.id==='c-life-send'){const h=$('hint').value.trim();sendCmd('생활한끗 조사'+(h?' '+h:''),$('c-life-m'),e.target);return}
+  const pk=e.target.closest('[data-pick]');if(pk){const inp=document.querySelector('[data-pickfor="'+pk.dataset.pick+'"]'),v=inp.value.trim();if(!v){inp.focus();return}sendCmd('생활한끗 조사 '+v,$('ob-m'),pk);return}
+  if(e.target.id==='fixsend'){const t=$('fixtxt').value.trim(),m=$('fixmsg');if(!t){$('fixtxt').focus();return}
+    if(!S.live||!tok()){m.textContent='지금은 예시 화면이에요 · 설정에서 토큰을 넣어 주세요';m.classList.add('bad');return}
+    e.target.disabled=true;try{await ghWrite('/issues/'+e.target.dataset.n+'/comments',{body:'/수정 '+t});m.classList.remove('bad');m.textContent='보냈어요 ✓ 2~3분 뒤 클로드가 다시 써요';$('fixtxt').value=''}catch(x){e.target.disabled=false;m.classList.add('bad');m.textContent=x.message}return}
   if(e.target.id==='c-life'){const h=$('hint').value.trim(),t='생활한끗 조사'+(h?' '+h:'');try{await navigator.clipboard.writeText(t);$('c-life-m').textContent='복사됨 ✓ '+t}catch(x){$('c-life-m').textContent=t}return}
 });
 $('save').addEventListener('click',()=>{const t=$('tok').value.trim();if(t)put('office.gh',t);put('office.repo',$('repo').value.trim()||null);$('tok').value='';$('setbox').open=false;load()});
