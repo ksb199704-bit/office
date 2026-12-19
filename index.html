@@ -452,12 +452,17 @@ function render(){
 }
 
 function renderOutbox(){
-  const cs=(S.cmds||[]).slice(0,6),min=t=>(Date.now()-new Date(t))/60000;
+  const all=(S.cmds||[]).slice(0,6),min=t=>(Date.now()-new Date(t))/60000;
+  let opened=!!S.obOpen;if(S.obOpen===undefined)try{opened=localStorage.getItem('office.obOpen')==='1'}catch(e){}
+  const needs=c=>c.state==='open'||(c.labels.includes('선택대기')&&min(c.closed_at)<1440)||c.labels.includes('실패');
+  // 닫힘: 진행 중 · 골라야 할 것 · 실패만 보이고, 없으면 가장 최근 1개 · 결과 글은 접음
+  const cs=opened?all:(all.filter(needs).length?all.filter(needs):all.slice(0,1));
   const st=c=>c.state==='open'?(c.labels.includes('처리중')?['하는 중','#d97757']:['대기','#888']):c.labels.includes('실패')?['실패','#e2543e']:c.labels.includes('선택대기')?['골라주세요','#3a7bd5']:['완료','#2c9c63'];
-  $('outbox').innerHTML='<h3>보낸 명령 <small style="font:13px \'Noto Sans KR\';color:var(--mute)">피클이 5분마다 확인해요</small></h3>'+(cs.length?cs.map(c=>{const [t,col]=st(c);
+  const tog=all.length>cs.length||all.some(c=>c.result)?`<button class="btn sm alt" type="button" id="obtoggle">${opened?'닫기':'열어보기 · '+all.length+'개'}</button>`:'';
+  $('outbox').innerHTML='<h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">보낸 명령 <small style="font:13px \'Noto Sans KR\';color:var(--mute)">피클이 5분마다 확인해요</small><span style="margin-left:auto">'+tog+'</span></h3>'+(cs.length?cs.map(c=>{const [t,col]=st(c);
     const note=c.state==='open'?(c.labels.includes('처리중')?'피클이 하고 있어요':'다음 확인 때 시작해요 (5분 안)'):'';
     const pick=c.state==='closed'&&c.labels.includes('선택대기')&&min(c.closed_at)<1440;
-    return `<div class="ob"><span class="st" style="background:${col}">${t}</span><div>${esc(c.cmd)} <small>· ${ago(c.created_at)} · #${c.number}${note?' · '+note:''}</small></div>${c.result?`<div class="obres">${esc(c.result.slice(0,700))}</div>`:''}${pick?`<div class="pick"><input type="text" data-pickfor="${c.number}" placeholder="고른 상품 (예 2번 냉장고 정리 트레이)"><button class="btn sm" type="button" data-pick="${c.number}">이걸로 조사 시작</button></div>`:''}</div>`}).join(''):'<div class="empty">아직 보낸 명령이 없어요</div>')+'<div class="copied" id="ob-m"></div>';
+    return `<div class="ob"><span class="st" style="background:${col}">${t}</span><div>${esc(c.cmd)} <small>· ${ago(c.created_at)} · #${c.number}${note?' · '+note:''}</small></div>${c.result&&(opened||c.labels.includes('실패')||c.labels.includes('선택대기'))?`<div class="obres">${esc(c.result.slice(0,700))}</div>`:''}${pick?`<div class="pick"><input type="text" data-pickfor="${c.number}" placeholder="고른 상품 (예 2번 냉장고 정리 트레이)"><button class="btn sm" type="button" data-pick="${c.number}">이걸로 조사 시작</button></div>`:''}</div>`}).join(''):'<div class="empty">아직 보낸 명령이 없어요</div>')+'<div class="copied" id="ob-m"></div>';
 }
 
 async function sendCmd(cmd,msg,btn){
@@ -540,6 +545,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='fixwhy'){const m=$('retrymsg'),why=e.target.dataset.why||'';
     if(!S.live||!tok()){m.textContent='지금은 예시 화면이에요 · 설정에서 토큰을 넣어 주세요';m.classList.add('bad');return}
     e.target.disabled=true;try{await ghWrite('/issues/'+e.target.dataset.n+'/comments',{body:'/수정 실패 이유만 고쳐줘 다른 내용은 그대로 둬 · 실패 이유: '+(S.why||'형식 검사 오류')});m.classList.remove('bad');m.textContent='보냈어요 ✓ 2~3분 뒤 걸린 부분만 고쳐서 검수까지 이어가요'}catch(x){e.target.disabled=false;m.classList.add('bad');m.textContent=x.message}return}
+  if(e.target.id==='obtoggle'){const o=e.target.textContent==='닫기';S.obOpen=!o;try{localStorage.setItem('office.obOpen',o?'0':'1')}catch(x){}renderOutbox();return}
   if(e.target.id==='retry'){const m=$('retrymsg');
     if(!S.live||!tok()){m.textContent='지금은 예시 화면이에요 · 설정에서 토큰을 넣어 주세요';m.classList.add('bad');return}
     e.target.disabled=true;try{await ghWrite('/issues/'+e.target.dataset.n+'/comments',{body:'/다시쓰기'});m.classList.remove('bad');m.textContent='보냈어요 ✓ 2~3분 뒤 클로드가 처음부터 다시 써요 · 끝나면 검수대기 칸으로 옮겨져요'}catch(x){e.target.disabled=false;m.classList.add('bad');m.textContent=x.message}return}
