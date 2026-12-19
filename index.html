@@ -472,7 +472,7 @@ async function detail(n){
   const open=i.state==='open',wait=open&&i.labels.includes('검수대기'),cmd=blog+' 발행 '+n,tcmd=blog+' 썸네일 '+n,url='https://github.com/'+repo()+'/issues/'+n;
   const guide=wait?'<b>① 썸네일 미리 만들기</b> 피클에게 보내기 (선택) → <b>② 원고와 사진 확인</b> → <b>③ 괜찮으면</b> 발행을 피클에게 보내기 · 피클이 5분 안에 시작해요 · 고칠 게 있으면 맨 아래 <b>수정 요청</b>'
     :!open?'발행이 끝난 원고예요 · 블로그에서 확인했으면 <b>확인 완료</b>를 눌러 오피스에서 지워요'
-    :i.labels.includes('작성실패')?'클로드가 원고를 못 썼어요 · 아래 <b>실패 이유</b>를 보고 <b>처음부터 다시 쓰기</b>나 <b>고칠 내용 넣어서 다시 쓰기</b>를 눌러요 · 2~3분 뒤 클로드가 다시 써요':'아직 작업 중이에요 · 원고가 나오면 검수대기 칸으로 옮겨져요';
+    :i.labels.includes('작성실패')?'클로드가 원고를 못 썼어요 · 아래 <b>실패 이유</b>를 보고 <b>실패 이유만 고치기</b> · <b>처음부터 다시 쓰기</b> · <b>고칠 내용 넣어서 다시 쓰기</b> 중에 골라요 · 2~3분 뒤 클로드가 다시 써요':'아직 작업 중이에요 · 원고가 나오면 검수대기 칸으로 옮겨져요';
   $('detail').classList.add('on');
   $('dbox').innerHTML=`<img src="art/${who}/portrait.webp" alt=""><div><h3>#${i.number} ${esc(i.title)}</h3><p class="meta">${blog} · ${esc(stageOf(i))}</p><div class="guide">${guide}</div><div id="dbody">원고 불러오는 중…</div></div>`;
   $('detail').scrollIntoView({behavior:'smooth',block:'start'});
@@ -497,7 +497,8 @@ async function detail(n){
     const src=(files['src'+k+'.txt']||'').trim(),has=imgs['img'+k+'.jpg'];
     return `<div class="sec">${has?`<img class="ph" data-img="${esc(folder+'/img'+k+'.jpg')}" alt="사진 ${k}">`:`<div class="noph">${k===1?'아직 썸네일이 없어요 · 썸네일 미리 만들기 명령을 피클에게 보내면 여기에 떠요 (안 보내도 발행할 때 만들어져요)':'사진 '+k+' 없음'}</div>`}${src?`<div class="cap">${esc(src)}</div>`:''}<div class="tx"><h4>${esc(sub)}</h4>${paras.map(x=>`<p>${esc(x.trim())}</p>`).join('')}</div></div>`}).join('');
   const links=[files['link1.txt'],files['link2.txt']].filter(Boolean).map(x=>x.trim());
-  const failBox=failed?`<div class="failbox"><h3 style="font-size:20px">실패 이유</h3><p>${esc(why||'이유를 불러오지 못했어요')}</p><div class="btns"><button class="btn" type="button" id="retry" data-n="${n}">처음부터 다시 쓰기</button>${runUrl?`<a class="btn alt" href="${esc(runUrl)}">액션 기록 보기</a>`:''}</div><div class="copied" id="retrymsg"></div></div>`:'';
+  S.why=why;
+  const failBox=failed?`<div class="failbox"><h3 style="font-size:20px">실패 이유</h3><p>${esc(why||'이유를 불러오지 못했어요')}</p><p style="font-size:13px;opacity:.8">${bodies.length?'실패 이유만 고치기 = 써 둔 원고는 그대로 두고 걸린 부분만 고쳐서 검수까지 이어가요':'써 둔 원고가 없어서 처음부터 다시 써야 해요'}</p><div class="btns">${bodies.length?`<button class="btn" type="button" id="fixwhy" data-n="${n}">실패 이유만 고치기</button>`:''}<button class="btn${bodies.length?' alt':''}" type="button" id="retry" data-n="${n}">처음부터 다시 쓰기</button>${runUrl?`<a class="btn alt" href="${esc(runUrl)}">액션 기록 보기</a>`:''}</div><div class="copied" id="retrymsg"></div></div>`:'';
   $('dbody').innerHTML=failBox+(md||bodies.length?`<dl class="kv"><dt>제목</dt><dd>${esc(title)}</dd>${big?`<dt>썸네일</dt><dd><span class="thumb">${esc(big)}<small>${esc(small)}</small></span></dd>`:''}<dt>태그</dt><dd>${esc(tags)}</dd><dt>코덱스</dt><dd><span class="verdict" style="background:${vcol}">${esc(vshow)}</span>${esc(vtxt)}</dd>${links.length?`<dt>이전 글</dt><dd>${links.map(esc).join('<br>')}</dd>`:''}</dl>`:'<p class="meta">아직 원고가 없어요</p>')+
    `<div class="btns">${wait?`<button class="btn alt" type="button" data-send="${esc(tcmd)}">${imgs['img1.jpg']?'썸네일 다시 만들기':'썸네일 미리 만들기'} · 피클에게 보내기</button>`:''}${wait?`<button class="btn" type="button" data-send="${esc(cmd)}">${esc(cmd)} · 피클에게 보내기</button><button class="btn alt" type="button" data-copy="${esc(cmd)}">발행 명령 복사</button>`:''}${!open?`<button class="btn" type="button" data-hide="${n}">확인 완료 · 오피스에서 지우기</button>`:''}<a class="btn alt" href="${esc(url)}">깃허브 원본 보기</a><button class="btn alt" type="button" id="close">창 닫기</button></div><div class="copied" id="dmsg"></div>`+
    (secs?`<h3 style="font-size:22px;margin:18px 0 0">블로그에 올라갈 모습</h3><div class="draft">${secs}</div>`:'')+
@@ -514,6 +515,9 @@ document.addEventListener('click',async e=>{
   const sd=e.target.closest('[data-send]');if(sd){sendCmd(sd.dataset.send,sd.closest('.cmd')?.querySelector('.copied')||$('dmsg')||$('ob-m'),sd);return}
   if(e.target.id==='c-life-send'){const h=$('hint').value.trim();sendCmd('생활한끗 조사'+(h?' '+h:''),$('c-life-m'),e.target);return}
   const pk=e.target.closest('[data-pick]');if(pk){const inp=document.querySelector('[data-pickfor="'+pk.dataset.pick+'"]'),v=inp.value.trim();if(!v){inp.focus();return}sendCmd('생활한끗 조사 '+v,$('ob-m'),pk);return}
+  if(e.target.id==='fixwhy'){const m=$('retrymsg'),why=e.target.dataset.why||'';
+    if(!S.live||!tok()){m.textContent='지금은 예시 화면이에요 · 설정에서 토큰을 넣어 주세요';m.classList.add('bad');return}
+    e.target.disabled=true;try{await ghWrite('/issues/'+e.target.dataset.n+'/comments',{body:'/수정 실패 이유만 고쳐줘 다른 내용은 그대로 둬 · 실패 이유: '+(S.why||'형식 검사 오류')});m.classList.remove('bad');m.textContent='보냈어요 ✓ 2~3분 뒤 걸린 부분만 고쳐서 검수까지 이어가요'}catch(x){e.target.disabled=false;m.classList.add('bad');m.textContent=x.message}return}
   if(e.target.id==='retry'){const m=$('retrymsg');
     if(!S.live||!tok()){m.textContent='지금은 예시 화면이에요 · 설정에서 토큰을 넣어 주세요';m.classList.add('bad');return}
     e.target.disabled=true;try{await ghWrite('/issues/'+e.target.dataset.n+'/comments',{body:'/다시쓰기'});m.classList.remove('bad');m.textContent='보냈어요 ✓ 2~3분 뒤 클로드가 처음부터 다시 써요 · 끝나면 검수대기 칸으로 옮겨져요'}catch(x){e.target.disabled=false;m.classList.add('bad');m.textContent=x.message}return}
