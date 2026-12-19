@@ -383,6 +383,9 @@ async function load(){
       try{const ls=await ghList('drafts/'+(blogOf(i.title)==='생활한끗'?'sportrend':'ballog365')+'/'+i.number);i.thumb=ls.some(f=>f.name==='img1.jpg')}catch(e){}
     }));
     S={issues,kws,cmds,run,live:true,err:''};
+    // 이 기기에서만 지워 뒀던 발행 완료 글도 깃허브에 확인완료로 올려서 다른 기기와 맞춤 (한 번만)
+    const loc=hidden(),todo=issues.filter(i=>i.state==='closed'&&loc.includes(i.number)&&!i.labels.includes('확인완료')).slice(0,10);
+    todo.forEach(i=>ghWrite('/issues/'+i.number+'/labels',{labels:['확인완료']}).then(()=>i.labels.push('확인완료')).catch(()=>{}));
   }catch(e){S={issues:DEMO.issues,cmds:DEMO.cmds,run:DEMO.run,live:false,err:e.message||'불러오기 실패'}}
   render();
   if(!window.__firstDone){window.__firstDone=1;__top();requestAnimationFrame(__top)}
@@ -416,7 +419,7 @@ function residents(){
 const COLS=[
  {k:'work',t:'조사 · 작성',c:'#d97757',f:i=>i.state==='open'&&!i.labels.includes('검수대기')&&!i.labels.includes('작성실패'),who:i=>i.labels.length?'cl':'pk'},
  {k:'wait',t:'검수대기',c:'#3a6fd0',f:i=>i.state==='open'&&i.labels.includes('검수대기'),who:()=>'cx'},
- {k:'done',t:'발행 완료',c:'#2c9c63',f:i=>i.state==='closed'&&!hidden().includes(i.number)&&Date.now()-new Date(i.closed_at||i.updated_at)<7*864e5,who:i=>blogOf(i.title)==='생활한끗'?'f2':'f1'},
+ {k:'done',t:'발행 완료',c:'#2c9c63',f:i=>i.state==='closed'&&!hidden().includes(i.number)&&!i.labels.includes('확인완료')&&Date.now()-new Date(i.closed_at||i.updated_at)<7*864e5,who:i=>blogOf(i.title)==='생활한끗'?'f2':'f1'},
  {k:'fail',t:'다시 볼 것',c:'#e2543e',f:i=>i.state==='open'&&i.labels.includes('작성실패'),who:()=>'cl'}];
 const stageOf=i=>i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):i.labels.includes('작성실패')?'작성 실패 · 확인 필요':i.labels.includes('작성중')?'클로드가 쓰는 중':i.labels.includes('작성요청')?'작성 대기':i.labels.includes('검수대기')?'확인하고 발행하면 돼요':i.state==='closed'?'발행 '+ago(i.closed_at||i.updated_at):'피클 조사 중';
 
@@ -536,7 +539,11 @@ document.addEventListener('click',async e=>{
   const it=e.target.closest('.it');if(it){detail(it.dataset.n);return}
   const cp=e.target.closest('[data-copy]');if(cp){const t=cp.dataset.copy;try{await navigator.clipboard.writeText(t);const o=cp.textContent;cp.textContent='복사됨 ✓';setTimeout(()=>cp.textContent=o,2500)}catch(x){cp.textContent=t}return}
   if(e.target.id==='close')$('detail').classList.remove('on');
-  const hd=e.target.closest('[data-hide]');if(hd){const k=+hd.dataset.hide,h=hidden();if(!h.includes(k))setHidden([...h,k].slice(-300));$('detail').classList.remove('on');render();return}
+  const hd=e.target.closest('[data-hide]');if(hd){const k=+hd.dataset.hide,h=hidden();
+    // 깃허브 이슈에 확인완료 라벨을 붙여서 PC · 모바일 어디서 지워도 같이 사라지게
+    if(S.live&&tok()){hd.disabled=true;try{await ghWrite('/issues/'+k+'/labels',{labels:['확인완료']});const it=(S.issues||[]).find(x=>x.number===k);if(it&&!it.labels.includes('확인완료'))it.labels.push('확인완료')}
+      catch(x){hd.disabled=false;const m=$('dmsg');if(m){m.classList.add('bad');m.textContent='다른 기기에는 안 지워졌어요 · '+x.message}if(!h.includes(k))setHidden([...h,k].slice(-300));render();return}}
+    if(!h.includes(k))setHidden([...h,k].slice(-300));$('detail').classList.remove('on');render();return}
   if(e.target.id==='fixcopy'){const t=$('fixtxt').value.trim();if(!t){$('fixtxt').focus();return}try{await navigator.clipboard.writeText('/수정 '+t);e.target.textContent='복사됨 ✓ 이제 댓글칸에 붙여넣기'}catch(x){e.target.textContent='/수정 '+t}return}
   const sd=e.target.closest('[data-send]');if(sd){sendCmd(sd.dataset.send,sd.closest('.cmd')?.querySelector('.copied')||$('dmsg')||$('ob-m'),sd);return}
   if(e.target.id==='c-life-send'){const h=$('hint').value.trim();sendCmd('생활한끗 조사'+(h?' '+h:''),$('c-life-m'),e.target);return}
