@@ -516,15 +516,16 @@ async function detail(n){
   // 최종 원고 측정 (원고 댓글 맨 아래) → 기준과 비교한 표
   const ms=(md.split('최종 원고 측정')[1]||'').split('<details>')[0],mv=re=>(ms.match(re)||[])[1];
   let mTable='';
-  if(ms){const life=blog==='생활한끗',T=life?[30,42]:[32,45],B=life?[1800,2300]:[2000,2450];
+  if(ms){const life=blog==='생활한끗',T=life?[30,45]:[32,45],B=life?[1800,2300]:[1800,2300];
     const tl=+mv(/제목 글자수[^:]*:\s*(\d+)/),bl=+mv(/본문 전체 글자수[^:]*:\s*(\d+)/),last=mv(/마지막 문장:\s*(.+)/)||'',ai=(mv(/AI 티 나는 표현:\s*(.+)/)||'').trim();
     const hp=+mv(/합니다체\s*(\d+)/),hy=+mv(/해요체\s*(\d+)개/),jy=+mv(/죠\s*(\d+)/),tot=hp+hy||1,pH=Math.round(hp*100/tot),pY=100-pH;
     const ok='<b class="ok">✓</b>',no='<b class="no">✗</b>',fmt=x=>(+x).toLocaleString();
     const rows=[];
     if(tl)rows.push(['제목',tl+'자',`${T[0]}~${T[1]}자 `+(tl>=T[0]&&tl<=T[1]?ok:no)]);
     if(bl)rows.push(['본문',fmt(bl)+'자',bl>2500?'2,500자 넘음 '+no:`2,500자 이하 ${ok}`+(bl<B[0]?` <small>목표 ${fmt(B[0])}~${fmt(B[1])}보다 ${fmt(B[0]-bl)}자 짧음</small>`:bl>B[1]?` <small>목표보다 ${fmt(bl-B[1])}자 김</small>`:'')]);
-    if(hp||hy)rows.push(['문체',`습니다 ${hp} · 요 ${hy-jy} · 죠 ${jy}`,life?`요 60% 이상 (지금 ${pY}%) `+(pY>=60?ok:no):`습니다 70% 이상 (지금 ${pH}%) `+(pH>=70?ok:no)]);
-    if(last)rows.push(['마지막 문장',esc(last),/[?？]$/.test(last.trim())?'질문으로 끝남 '+no:'판단으로 끝남 '+ok]);
+    if(hp||hy)rows.push(['문체',`습니다 ${hp} · 요 ${hy-jy} · 죠 ${jy}`,life?`요 60% 이상 (지금 ${pY}%) `+(pY>=60?ok:no):`습니다 55~75% (지금 ${pH}%) `+(pH>=55&&pH<=75?ok:no)]);
+    if(last){const lt=last.trim(),q=/[?？]$/.test(lt),geot=/(것입니다|것이 [가-힣]+입니다|것이다)[.!]?$/.test(lt),long=!life&&lt.length>50;
+      rows.push(['마지막 문장',esc(last)+` <small>${lt.length}자</small>`,q?'질문으로 끝남 '+no:geot?'~것입니다로 끝남 '+no:long?'50자 넘음 '+no:(life?'판단으로 끝남 ':'판단 · 50자 이하 ')+ok])}
     if(ai)rows.push(['AI 티 나는 표현','<b>'+esc(ai)+'</b>',ai==='없음'?ok:'고치기 '+no+' <small>아래 수정 요청에 이 말을 넣어 보내요</small>']);
     if(rows.length)mTable=`<h3 style="font-size:20px;margin:14px 0 6px">📏 최종 측정</h3><table class="mt"><tr><th>항목</th><th>값</th><th>기준</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`}
   const failBox=failed?`<div class="failbox"><h3 style="font-size:20px">실패 이유</h3><p>${esc(why||'이유를 불러오지 못했어요')}</p><p style="font-size:13px;opacity:.8">${bodies.length?'실패 이유만 고치기 = 써 둔 원고는 그대로 두고 걸린 부분만 고쳐서 검수까지 이어가요':'써 둔 원고가 없어서 처음부터 다시 써야 해요'}</p><div class="btns">${bodies.length?`<button class="btn" type="button" id="fixwhy" data-n="${n}">실패 이유만 고치기</button>`:''}<button class="btn${bodies.length?' alt':''}" type="button" id="retry" data-n="${n}">처음부터 다시 쓰기</button>${runUrl?`<a class="btn alt" href="${esc(runUrl)}">액션 기록 보기</a>`:''}</div><div class="copied" id="retrymsg"></div></div>`:'';
